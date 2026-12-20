@@ -64,19 +64,11 @@ export function connectEvents(engine: CullApi): () => void {
   const setOnline = () => useAppStore.getState().setOnline(navigator.onLine)
   window.addEventListener('online', setOnline)
   window.addEventListener('offline', setOnline)
-  // Back from the browser: a checkout waiting for its payment is checked once
-  // (the waiting dialog also checks every 3 s while it is open).
-  const onFocus = () => {
-    const plus = usePlusStore.getState()
-    if (plus.status.pending) void plus.poll()
-  }
-  window.addEventListener('focus', onFocus)
 
   return () => {
     offs.forEach((off) => off())
     window.removeEventListener('online', setOnline)
     window.removeEventListener('offline', setOnline)
-    window.removeEventListener('focus', onFocus)
     if (timer) clearTimeout(timer)
   }
 }

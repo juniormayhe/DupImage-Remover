@@ -796,4 +796,17 @@ export const nl: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Controleer of je leesrechten hebt voor deze map en probeer het opnieuw.',
     notFound: 'Deze map bestaat niet meer of is verplaatst.',
   },
+  cleanup: {
+    deleteRejected: 'Afgewezen verwijderen',
+    deleteTitle: { one: '{count} afgewezen foto naar de prullenmand verplaatsen?', other: '{count} afgewezen foto’s naar de prullenmand verplaatsen?' },
+    deleteBody: 'Foto’s gemarkeerd als behouden en foto’s om te bekijken blijven. De RAW- of JPEG-tweeling en het .xmp-bestand van elke afgewezen foto gaan mee. Je kunt ze terugzetten vanuit de prullenmand.',
+    deleteConfirm: 'Naar prullenmand',
+    deleted: { one: '{count} foto naar de prullenmand verplaatst', other: '{count} foto’s naar de prullenmand verplaatst' },
+    deleteFailed: { one: '{count} foto kon niet worden verplaatst', other: '{count} foto’s konden niet worden verplaatst' },
+    rescan: 'Opnieuw scannen vanaf nul',
+    rescanTitle: '“{name}” opnieuw scannen?',
+    rescanBody: 'De analyse en je markeringen Behouden en Afwijzen voor deze map worden gewist, daarna worden alle foto’s opnieuw gesorteerd. Er wordt geen foto verwijderd.',
+    rescanConfirm: 'Opnieuw scannen',
+    nothingRejected: 'Geen afgewezen foto',
+  },
 }

@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { PackBar, PackStatus } from '@/components/precision/PackStatus'
 import { PRECISIONS, usePrecision } from '@/components/precision/PrecisionChoice'
-import { PlusBadge } from '@/components/plus/PlusBadge'
 import { Toggle } from '@/components/ui/Toggle'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/format'
@@ -12,7 +11,7 @@ import { usePlusStore } from '@/store/plus-store'
 
 /**
  * Precision step: Standard (free) or Maximum (Plus) as two big cards.
- * Without Plus, Maximum opens the Plus dialog; with it, picking Maximum
+ * Without Plus, only Standard shows; with it, picking Maximum
  * starts its download right away, in the background, while the tour goes
  * on. Under them, the switch that leaves the computer to the other apps.
  */
@@ -24,8 +23,8 @@ export function PrecisionVisual() {
   const plus = usePlusStore((s) => s.status.active)
   if (!precision) return null
   const { current, pack, choose } = precision
-  // An engine without the pack: Standard only, nothing to pick.
-  const options = pack ? PRECISIONS : PRECISIONS.filter((o) => o.value === 'standard')
+  // An engine without the pack, or no Plus (Maximum is part of it): Standard only, nothing to pick.
+  const options = pack && plus ? PRECISIONS : PRECISIONS.filter((o) => o.value === 'standard')
 
   return (
     <div className="flex w-[616px] max-w-full flex-col items-center short:scale-[0.85]">
@@ -76,11 +75,7 @@ export function PrecisionVisual() {
               </span>
               <span className="mt-5 flex items-center gap-2">
                 <span className="text-[20px] font-semibold tracking-[-0.01em] text-white">{t(`settings.analysis.precision.${value}.title`)}</span>
-                {maximum ? (
-                  !plus && <PlusBadge />
-                ) : (
-                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success">{t('settings.analysis.precision.free')}</span>
-                )}
+                {!maximum && <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success">{t('settings.analysis.precision.free')}</span>}
               </span>
               <span className="mt-1 text-pretty text-[13px] leading-snug text-white/55">{t(`onboarding.precision.${value}Caption`)}</span>
               <span className="mt-auto flex items-center gap-3">

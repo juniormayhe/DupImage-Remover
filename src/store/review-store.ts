@@ -4,7 +4,6 @@ import { api, toCullError } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import { notify } from '@/lib/notify'
 import { playSound } from '@/lib/sound'
-import { usePlusStore } from './plus-store'
 import { applyMarkPatch, chooseChanges, countDecisions, type MarkChange } from '@/lib/review/decision'
 import {
   clickSelection,
@@ -106,6 +105,9 @@ export interface ReviewState extends Derived {
   anchorId: string | null
   columns: number
   undoStack: UndoEntry[]
+  /** a deletion runs: marks are refused until it ends */
+  deleting: boolean
+  setDeleting: (deleting: boolean) => void
   recomputing: boolean
   /** last mark of a single photo (multi-selection marks get a toast instead) */
   flash: MarkFlash | null
@@ -229,6 +231,7 @@ const initial = {
   anchorId: null,
   columns: 5,
   undoStack: [],
+  deleting: false,
   recomputing: false,
   flash: null,
 } satisfies Partial<ReviewState>
@@ -329,6 +332,8 @@ export const useReviewStore = create<ReviewState>((set, get) => {
 
     reset: () => set({ ...initial }),
 
+    setDeleting: (deleting) => set({ deleting }),
+
     upsertPhotos: (incoming) => {
       const s = get()
       if (!incoming.length) return
@@ -419,6 +424,7 @@ export const useReviewStore = create<ReviewState>((set, get) => {
     },
 
     mark: async (patch, options = {}) => {
+      if (get().deleting) return
       const s = get()
       const projectId = s.projectId
       if (!projectId) return
@@ -482,6 +488,7 @@ export const useReviewStore = create<ReviewState>((set, get) => {
     },
 
     markMany: async (changes, focusId) => {
+      if (get().deleting) return
       const s = get()
       const projectId = s.projectId
       if (!projectId) return
@@ -495,6 +502,7 @@ export const useReviewStore = create<ReviewState>((set, get) => {
     },
 
     undo: async () => {
+      if (get().deleting) return
       const s = get()
       const entry = s.undoStack[s.undoStack.length - 1]
       if (!entry || entry.projectId !== s.projectId) return
@@ -543,10 +551,9 @@ export const useReviewStore = create<ReviewState>((set, get) => {
         const counts = get().tabCounts
         if (counts[get().filters.tab] === 0 && counts.all > 0) update({ filters: { ...get().filters, tab: 'all' } })
       } catch (error) {
-        // Plus went away (released, refunded): say what AI search needs.
+        // AI search is part of Plus in the engine: without it, the search just ends.
         if (toCullError(error).code === 'plusRequired') {
           set({ search: EMPTY_SEARCH })
-          usePlusStore.getState().openDialog('search')
           return
         }
         set({ search: { ...get().search, status: 'error' } })

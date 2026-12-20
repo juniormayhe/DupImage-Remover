@@ -184,6 +184,13 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             host.allow_directory(Path::new(&summary.root_path));
             ok(summary)
         }
+        "delete_rejected" => {
+            ok(engine.delete_rejected(&arg::<String>(args, "projectId")?, &arg::<Vec<String>>(args, "photoIds")?)?)
+        }
+        "rescan_project" => {
+            engine.rescan_project(&arg::<String>(args, "projectId")?)?;
+            ok(())
+        }
         "remove_project" => {
             engine.remove_project(&arg::<String>(args, "projectId")?)?;
             Ok(Value::Null)

@@ -796,4 +796,17 @@ export const it: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Verifica di avere i permessi di lettura su questa cartella, poi riprova.',
     notFound: 'Questa cartella non esiste più o è stata spostata.',
   },
+  cleanup: {
+    deleteRejected: 'Elimina scartate',
+    deleteTitle: { one: 'Spostare {count} foto scartata nel Cestino?', other: 'Spostare {count} foto scartate nel Cestino?' },
+    deleteBody: 'Le foto da tenere e quelle da rivedere restano. Il gemello RAW o JPEG e il file .xmp di ogni foto scartata vanno anch’essi. Puoi ripristinarle dal Cestino.',
+    deleteConfirm: 'Sposta nel Cestino',
+    deleted: { one: '{count} foto spostata nel Cestino', other: '{count} foto spostate nel Cestino' },
+    deleteFailed: { one: '{count} foto non è stata spostata', other: '{count} foto non sono state spostate' },
+    rescan: 'Rianalizza da zero',
+    rescanTitle: 'Rianalizzare «{name}»?',
+    rescanBody: 'L’analisi e i tuoi segni Tieni e Scarta di questa cartella vengono cancellati, poi tutte le foto vengono riordinate. Nessuna foto viene eliminata.',
+    rescanConfirm: 'Rianalizza',
+    nothingRejected: 'Nessuna foto scartata',
+  },
 }

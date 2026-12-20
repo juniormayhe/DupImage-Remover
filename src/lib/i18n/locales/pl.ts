@@ -871,4 +871,17 @@ export const pl: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Sprawdź, czy masz uprawnienia do odczytu tego folderu, a potem spróbuj ponownie.',
     notFound: 'Ten folder już nie istnieje lub został przeniesiony.',
   },
+  cleanup: {
+    deleteRejected: 'Usuń odrzucone',
+    deleteTitle: { one: 'Przenieść {count} odrzucone zdjęcie do kosza?', other: 'Przenieść {count} odrzuconych zdjęć do kosza?' },
+    deleteBody: 'Zdjęcia oznaczone do zachowania i do przejrzenia zostają. Bliźniak RAW lub JPEG i plik .xmp każdego odrzuconego zdjęcia też trafiają do kosza. Możesz je przywrócić z kosza.',
+    deleteConfirm: 'Przenieś do kosza',
+    deleted: { one: '{count} zdjęcie przeniesione do kosza', other: '{count} zdjęć przeniesionych do kosza' },
+    deleteFailed: { one: '{count} zdjęcia nie udało się przenieść', other: '{count} zdjęć nie udało się przenieść' },
+    rescan: 'Skanuj od nowa',
+    rescanTitle: 'Skanować „{name}” od nowa?',
+    rescanBody: 'Analiza i Twoje oznaczenia Zachowaj i Odrzuć dla tego folderu zostaną usunięte, a wszystkie zdjęcia zostaną posortowane ponownie. Żadne zdjęcie nie zostanie usunięte.',
+    rescanConfirm: 'Skanuj od nowa',
+    nothingRejected: 'Brak odrzuconych zdjęć',
+  },
 }

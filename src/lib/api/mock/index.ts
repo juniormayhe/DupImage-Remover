@@ -30,7 +30,7 @@ import { countDecisions, EMPTY_MARK, finalDecision } from '@/lib/review/decision
 import { createRng, hashString } from '@/lib/procedural/random'
 import { composeMoment, frameFromMoment } from '@/lib/procedural/compose'
 import { normalizeCriteria } from '@/lib/criteria'
-import { isLanguage } from '@/lib/i18n'
+import { detectLanguage, isLanguage } from '@/lib/i18n'
 import { CullError } from '../errors'
 import { assess, buildGroups, buildScenes, groupInfos } from './decide'
 import {
@@ -268,6 +268,8 @@ export function createMockApi(options: MockOptions = {}): CullApi {
   }
   const paramTheme = params.get('mockTheme')
   if (paramTheme === 'light' || paramTheme === 'dark' || paramTheme === 'system') settings.theme = paramTheme
+  // In the browser preview, a first visit speaks the computer's language (the fixtures are French).
+  if (typeof window !== 'undefined' && !read(STORAGE_SETTINGS)) settings.language = detectLanguage()
   const paramLang = params.get('mockLang')
   if (isLanguage(paramLang)) settings.language = paramLang
   const paramOnboarded = params.get('mockOnboarded')
@@ -1004,6 +1006,40 @@ export function createMockApi(options: MockOptions = {}): CullApi {
         projects.delete(projectId)
         runs = runs.filter((r) => r.projectId !== projectId)
       }),
+    deleteRejected: (projectId, photoIds) =>
+      respond(() => {
+        const ps = project(projectId)
+        const records = ensureRecords(ps)
+        const wanted = new Set(photoIds)
+        const gone = new Set(records.filter((r) => wanted.has(r.id) && view(ps, r).decision === 'rejected').map((r) => r.id))
+        ps.records = records.filter((r) => !gone.has(r.id))
+        ps.byId = new Map(ps.records.map((r) => [r.id, r]))
+        for (const id of gone) {
+          ps.marks.delete(id)
+          ps.assessments.delete(id)
+          ps.analyzed.delete(id)
+          ps.thumbs.delete(id)
+        }
+        ps.def = { ...ps.def, count: ps.records.length }
+        ps.groups = ps.groups.map((g) => ({ ...g, photoIds: g.photoIds.filter((id) => !gone.has(id)) })).filter((g) => g.photoIds.length > 1)
+        ps.scenes = ps.scenes.map((s) => ({ ...s, photoIds: s.photoIds.filter((id) => !gone.has(id)) })).filter((s) => s.photoIds.length > 0)
+        return { deleted: gone.size, failed: [], project: data(ps) }
+      }, 300),
+    rescanProject: (projectId) =>
+      respond(() => {
+        const ps = project(projectId)
+        ps.stopAnalysis?.()
+        ps.marks.clear()
+        ps.assessments.clear()
+        ps.analyzed.clear()
+        ps.thumbs.clear()
+        ps.groups = []
+        ps.scenes = []
+        ps.analyzedAt = null
+        ps.precision = null
+        ps.thumbsScheduled = false
+        runAnalysis(ps, normalizeCriteria(ps.settings))
+      }, 80),
     getProject: async (projectId) => {
       await wait(latency)
       const ps = project(projectId)

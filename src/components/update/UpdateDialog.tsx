@@ -8,7 +8,6 @@ import { useLanguage, useT } from '@/lib/i18n'
 import { releaseHighlights } from '@/lib/release-notes'
 import { useAnalysisStore } from '@/store/analysis-store'
 import { useAppStore } from '@/store/app-store'
-import { usePlusStore } from '@/store/plus-store'
 import { usePrefsStore } from '@/store/prefs-store'
 import { useUpdateStore } from '@/store/update-store'
 import { installLine, RELEASES_URL, updateError, UpdateRing } from './UpdateNotice'
@@ -28,13 +27,12 @@ export function UpdateDialog() {
   const dismiss = usePrefsStore((s) => s.setDismissedUpdate)
   const screen = useAppStore((s) => s.screen)
   const otherDialog = useAppStore((s) => s.dialog !== null)
-  const plusOpen = usePlusStore((s) => s.dialogOpen)
   const analysing = useAnalysisStore((s) => s.running)
   // The version on screen: it stays while it downloads and installs.
   const [shown, setShown] = useState<string | null>(null)
 
   const offered = status.status === 'available' ? status.version : null
-  const quiet = (screen === 'home' || screen === 'workspace') && !otherDialog && !plusOpen && !analysing
+  const quiet = (screen === 'home' || screen === 'workspace') && !otherDialog && !analysing
   useEffect(() => {
     if (shown === null && offered && offered !== dismissed && quiet) setShown(offered)
   }, [shown, offered, dismissed, quiet])

@@ -1,6 +1,6 @@
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
 import { motion } from 'framer-motion'
-import { Ellipsis, FolderSearch, ImageIcon, Trash2 } from 'lucide-react'
+import { Ellipsis, FolderSearch, ImageIcon, RotateCcw, Trash2 } from 'lucide-react'
 import { memo, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DECISION_BG } from '@/components/ui/Decision'
@@ -49,6 +49,7 @@ export const ProjectCard = memo(function ProjectCard({
   const openProject = useAppStore((s) => s.openProject)
   const removeProject = useAppStore((s) => s.removeProject)
   const [confirm, setConfirm] = useState(false)
+  const [rescan, setRescan] = useState(false)
   const analyzed = project.analyzedAt !== null
 
   return (
@@ -84,6 +85,9 @@ export const ProjectCard = memo(function ProjectCard({
               <DropdownItem key="reveal" startContent={<FolderSearch className="size-4" />} onPress={() => void api().revealInFolder(project.rootPath)}>
                 {isMac() ? t('common.revealInFinder') : t('common.revealInExplorer')}
               </DropdownItem>
+              <DropdownItem key="rescan" startContent={<RotateCcw className="size-4" />} isDisabled={!analyzed || project.counts.rejected === 0} onPress={() => setRescan(true)}>
+                {t('cleanup.rescan')}
+              </DropdownItem>
               <DropdownItem key="forget" startContent={<Trash2 className="size-4" />} className="text-danger" color="danger" onPress={() => setConfirm(true)}>
                 {t('home.forget')}
               </DropdownItem>
@@ -101,6 +105,7 @@ export const ProjectCard = memo(function ProjectCard({
             <span className="flex shrink-0 items-center gap-2">
               <Count decision="selected" value={project.counts.selected} label={t('home.kept', { count: project.counts.selected })} />
               <Count decision="toReview" value={project.counts.toReview} label={t('review.tabs.toReview')} />
+              <Count decision="rejected" value={project.counts.rejected} label={t('review.tabs.rejected')} />
             </span>
           ) : (
             <span className="shrink-0 text-[11px] text-white/35">{t('home.notSorted')}</span>
@@ -115,6 +120,15 @@ export const ProjectCard = memo(function ProjectCard({
         danger
         onConfirm={() => void removeProject(project.id)}
         onClose={() => setConfirm(false)}
+      />
+      <ConfirmDialog
+        open={rescan}
+        title={t('cleanup.rescanTitle', { name: project.name })}
+        body={t('cleanup.rescanBody')}
+        confirmLabel={t('cleanup.rescanConfirm')}
+        danger
+        onConfirm={() => void useAppStore.getState().rescan(project)}
+        onClose={() => setRescan(false)}
       />
     </motion.article>
   )

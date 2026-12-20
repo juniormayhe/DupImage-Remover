@@ -29,6 +29,7 @@
 //! `scripts/fake-pelli.mjs`, without rebuilding ([`pelli::api_url`]).
 
 pub mod account;
+pub mod cleanup;
 pub mod commands;
 pub mod export;
 pub mod modelpack;

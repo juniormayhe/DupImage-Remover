@@ -1,13 +1,10 @@
 import { Button, Progress, Spinner } from '@heroui/react'
 import { CircleCheck, ExternalLink, FolderSearch, Info, TriangleAlert, UploadCloud } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { PelliExportPromo } from '@/components/promo/PelliPromo'
 import { IconBox } from '@/components/ui/IconBox'
 import { api } from '@/lib/api'
 import { formatBytes, formatNumber } from '@/lib/format'
-import { needsPlan } from '@/lib/gallery'
 import { useT } from '@/lib/i18n'
-import { PELLI_GALLERY_PLANS_URL } from '@/lib/links'
 import { isMac } from '@/lib/platform'
 import { useAppStore } from '@/store/app-store'
 import { uploadErrorText, useExportStore } from '@/store/export-store'
@@ -115,7 +112,6 @@ export function ExportReportView() {
           {t('export.lightroomHint')}
         </p>
       )}
-      {!error && !uploadReport && <PelliExportPromo className="mx-auto mt-5 max-w-md" />}
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {context && (
           <Button variant="flat" startContent={<FolderSearch className="size-4" />} onPress={() => void api().revealInFolder(context.revealPath)}>
@@ -125,11 +121,6 @@ export function ExportReportView() {
         {uploadReport && (
           <Button color="primary" startContent={<ExternalLink className="size-4" />} onPress={() => void api().openExternal(uploadReport.galleryUrl)}>
             {t('export.openGallery')}
-          </Button>
-        )}
-        {needsPlan(errorCode) && (
-          <Button color="primary" endContent={<ExternalLink className="size-3.5" />} onPress={() => void api().openExternal(PELLI_GALLERY_PLANS_URL)}>
-            {t('export.gallery.seePlans')}
           </Button>
         )}
         {errorCode === 'unauthorized' && (

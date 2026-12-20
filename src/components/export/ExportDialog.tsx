@@ -1,6 +1,6 @@
 import { Button, Modal, ModalBody, ModalContent, ModalFooter, Spinner } from '@heroui/react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ExternalLink, FolderInput, FolderOpen, HardDrive, Images, Tags, UploadCloud, type LucideIcon } from 'lucide-react'
+import { Check, FolderInput, FolderOpen, HardDrive, Images, Tags, UploadCloud, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DECISION_BG } from '@/components/ui/Decision'
 import type { ExportOptions, UploadRequest } from '@/lib/contract'
@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber, shortenPath } from '@/lib/format'
 import { galleryAccess } from '@/lib/gallery'
 import { useI18nStore, useT } from '@/lib/i18n'
-import { PELLI_GALLERY_PLANS_URL, PELLI_REGISTER_URL, PELLI_TRIAL_DAYS } from '@/lib/links'
 import { useAppStore } from '@/store/app-store'
 import { useExportStore } from '@/store/export-store'
 import { DEFAULT_XMP_MAPPING, usePrefsStore, xmpExportMapping } from '@/store/prefs-store'
@@ -288,11 +287,6 @@ function ExportContent({ onClose }: { onClose: () => void }) {
         icon={UploadCloud}
         title={galleryTitle}
         body={t('export.uploadErrors.subscription_required')}
-        action={
-          <Button size="sm" radius="full" className="h-9 shrink-0 bg-white/[0.08] px-4 text-[13px] text-foreground hover:bg-white/[0.12]" endContent={<ExternalLink className="size-3.5" />} onPress={() => void api().openExternal(PELLI_GALLERY_PLANS_URL)}>
-            {t('export.gallery.seePlans')}
-          </Button>
-        }
       />
     ) : access === 'pending' ? (
       <OutputCard
@@ -319,8 +313,7 @@ function ExportContent({ onClose }: { onClose: () => void }) {
         title={galleryTitle}
         body={
           <>
-            {t('export.gallery.signedOut')} {t('export.gallery.noAccount')}{' '}
-            <TextLink onPress={() => void api().openExternal(PELLI_REGISTER_URL)}>{t('export.gallery.trial', { days: PELLI_TRIAL_DAYS })}</TextLink>
+            {t('export.gallery.signedOut')}
             {signInProblem && <span className="mt-1 block text-warning">{signInProblem}</span>}
           </>
         }

@@ -794,4 +794,17 @@ export const fr = {
     permissionDeniedOther: 'Vérifiez que vous avez les droits de lecture sur ce dossier, puis réessayez.',
     notFound: 'Ce dossier n’existe plus ou a été déplacé.',
   },
+  cleanup: {
+    deleteRejected: 'Supprimer les rejetées',
+    deleteTitle: { one: 'Mettre {count} photo rejetée à la corbeille ?', other: 'Mettre {count} photos rejetées à la corbeille ?' },
+    deleteBody: 'Les photos gardées et celles à revoir restent. Le jumeau RAW ou JPEG et le fichier .xmp de chaque photo rejetée partent aussi. Vous pouvez les récupérer dans la corbeille.',
+    deleteConfirm: 'Mettre à la corbeille',
+    deleted: { one: '{count} photo mise à la corbeille', other: '{count} photos mises à la corbeille' },
+    deleteFailed: { one: '{count} photo n’a pas pu être déplacée', other: '{count} photos n’ont pas pu être déplacées' },
+    rescan: 'Réanalyser depuis zéro',
+    rescanTitle: 'Réanalyser « {name} » ?',
+    rescanBody: 'L’analyse et vos marques Garder et Rejeter de ce dossier sont effacées, puis toutes les photos sont triées à nouveau. Aucune photo n’est supprimée.',
+    rescanConfirm: 'Réanalyser',
+    nothingRejected: 'Aucune photo rejetée',
+  },
 } as const

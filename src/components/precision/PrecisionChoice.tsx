@@ -1,5 +1,4 @@
 import { Microscope, Zap, type LucideIcon } from 'lucide-react'
-import { PlusBadge } from '@/components/plus/PlusBadge'
 import { cn } from '@/lib/cn'
 import type { Precision } from '@/lib/contract'
 import { formatBytes } from '@/lib/format'
@@ -26,7 +25,7 @@ export function usePrecision() {
 /**
  * Settings version of the precision: Standard (shipped with the app, free)
  * or Maximum (an optional download of bigger models, part of Plus: without
- * it the card opens the Plus dialog), then where its download stands.
+ * it only Standard shows), then where its download stands.
  * Hidden when the engine has no Maximum pack.
  */
 export function PrecisionChoice() {
@@ -38,7 +37,8 @@ export function PrecisionChoice() {
   return (
     <div>
       <div role="radiogroup" aria-label={t('settings.analysis.precision.title')} className="grid grid-cols-2 gap-2.5">
-        {PRECISIONS.map(({ value, icon: Icon }) => {
+        {/* Maximum is part of Plus in the engine: without it, only Standard shows. */}
+        {(plus ? PRECISIONS : PRECISIONS.filter((o) => o.value === 'standard')).map(({ value, icon: Icon }) => {
           // Maximum chosen but Plus gone: Standard is what runs.
           const active = plus ? current === value : value === 'standard'
           const maximum = value === 'maximum'
@@ -56,7 +56,6 @@ export function PrecisionChoice() {
                   <Icon className="size-3.5" />
                 </span>
                 <span className="text-[13px] font-semibold text-foreground">{t(`settings.analysis.precision.${value}.title`)}</span>
-                {maximum && !plus && <PlusBadge />}
                 <span className="ml-auto rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-default-500">
                   {maximum ? formatBytes(pack.sizeBytes) : t('settings.analysis.precision.free')}
                 </span>

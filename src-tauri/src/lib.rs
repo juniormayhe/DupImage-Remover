@@ -54,6 +54,8 @@ const COMMANDS: &[&str] = &[
     "list_projects",
     "open_folder",
     "remove_project",
+    "delete_rejected",
+    "rescan_project",
     "get_project",
     "start_analysis",
     "cancel_analysis",

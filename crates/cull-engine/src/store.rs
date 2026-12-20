@@ -323,6 +323,30 @@ impl Store {
         Ok(())
     }
 
+    /// Forget photos whose files are gone (moved to the Trash): their row,
+    /// analysis, marks and uploads (cascade).
+    pub fn forget_photos(&mut self, project_id: &str, photo_ids: &[String]) -> Result<(), EngineError> {
+        let tx = self.conn.transaction()?;
+        {
+            let mut st = tx.prepare("DELETE FROM photo WHERE project_id = ?1 AND id = ?2")?;
+            for id in photo_ids {
+                st.execute(params![project_id, id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Forget every photo, analysis and mark of a project (it stays in the
+    /// list): the next analysis starts from scratch.
+    pub fn reset_project(&mut self, project_id: &str) -> Result<(), EngineError> {
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM photo WHERE project_id = ?1", params![project_id])?;
+        tx.execute("UPDATE project SET analyzed_at = NULL, precision = NULL WHERE id = ?1", params![project_id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Present photos of a project, in scan order (natural `rel_path` order).
     pub fn photos(&self, project_id: &str) -> Result<Vec<PhotoAsset>, EngineError> {
         let mut st = self.conn.prepare("SELECT asset_json FROM photo WHERE project_id = ?1 AND present = 1")?;

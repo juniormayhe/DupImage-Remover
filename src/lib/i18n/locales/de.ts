@@ -796,4 +796,17 @@ export const de: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Prüfen Sie, ob Sie Leserechte für diesen Ordner haben, und versuchen Sie es erneut.',
     notFound: 'Dieser Ordner existiert nicht mehr oder wurde verschoben.',
   },
+  cleanup: {
+    deleteRejected: 'Abgelehnte löschen',
+    deleteTitle: { one: '{count} abgelehntes Foto in den Papierkorb legen?', other: '{count} abgelehnte Fotos in den Papierkorb legen?' },
+    deleteBody: 'Als Behalten markierte und noch zu prüfende Fotos bleiben. Der RAW- oder JPEG-Zwilling und die .xmp-Datei jedes abgelehnten Fotos gehen mit. Du kannst sie aus dem Papierkorb zurücklegen.',
+    deleteConfirm: 'In den Papierkorb',
+    deleted: { one: '{count} Foto in den Papierkorb gelegt', other: '{count} Fotos in den Papierkorb gelegt' },
+    deleteFailed: { one: '{count} Foto konnte nicht verschoben werden', other: '{count} Fotos konnten nicht verschoben werden' },
+    rescan: 'Von vorn neu scannen',
+    rescanTitle: '„{name}“ neu scannen?',
+    rescanBody: 'Die Analyse und deine Behalten- und Ablehnen-Markierungen für diesen Ordner werden gelöscht, dann werden alle Fotos neu sortiert. Kein Foto wird gelöscht.',
+    rescanConfirm: 'Neu scannen',
+    nothingRejected: 'Kein abgelehntes Foto',
+  },
 }

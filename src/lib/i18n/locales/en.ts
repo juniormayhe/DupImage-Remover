@@ -796,4 +796,17 @@ export const en: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Make sure you can read this folder, then try again.',
     notFound: 'This folder no longer exists or was moved.',
   },
+  cleanup: {
+    deleteRejected: 'Delete rejected',
+    deleteTitle: { one: 'Move {count} rejected photo to the Trash?', other: 'Move {count} rejected photos to the Trash?' },
+    deleteBody: 'Photos marked Keep and photos to review stay. The RAW or JPEG twin and the .xmp file of each rejected photo go too. You can put them back from the Trash.',
+    deleteConfirm: 'Move to Trash',
+    deleted: { one: '{count} photo moved to the Trash', other: '{count} photos moved to the Trash' },
+    deleteFailed: { one: '{count} photo could not be moved', other: '{count} photos could not be moved' },
+    rescan: 'Rescan from scratch',
+    rescanTitle: 'Rescan “{name}”?',
+    rescanBody: 'The analysis and your Keep and Reject marks for this folder are cleared, then every photo is sorted again. No photo is deleted.',
+    rescanConfirm: 'Rescan',
+    nothingRejected: 'No rejected photo',
+  },
 }

@@ -796,4 +796,17 @@ export const pt: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Verifique se você tem permissão de leitura nesta pasta e tente novamente.',
     notFound: 'Esta pasta não existe mais ou foi movida.',
   },
+  cleanup: {
+    deleteRejected: 'Excluir rejeitadas',
+    deleteTitle: { one: 'Mover {count} foto rejeitada para o Lixo?', other: 'Mover {count} fotos rejeitadas para o Lixo?' },
+    deleteBody: 'As fotos marcadas para manter e as a revisar ficam. O gêmeo RAW ou JPEG e o arquivo .xmp de cada foto rejeitada também vão. Você pode recuperá-las do Lixo.',
+    deleteConfirm: 'Mover para o Lixo',
+    deleted: { one: '{count} foto movida para o Lixo', other: '{count} fotos movidas para o Lixo' },
+    deleteFailed: { one: '{count} foto não pôde ser movida', other: '{count} fotos não puderam ser movidas' },
+    rescan: 'Reanalisar do zero',
+    rescanTitle: 'Reanalisar “{name}”?',
+    rescanBody: 'A análise e suas marcas de manter e rejeitar desta pasta são apagadas, e todas as fotos são classificadas de novo. Nenhuma foto é excluída.',
+    rescanConfirm: 'Reanalisar',
+    nothingRejected: 'Nenhuma foto rejeitada',
+  },
 }

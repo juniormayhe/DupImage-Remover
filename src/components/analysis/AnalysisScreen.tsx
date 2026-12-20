@@ -2,7 +2,6 @@ import { Button } from '@heroui/react'
 import { AnimatePresence, motion, useReducedMotion, useSpring, useTransform, type Variants } from 'framer-motion'
 import { ArrowRight, Check, Share } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { SupportDialog } from '@/components/promo/SupportDialog'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { Backdrop } from '@/components/ui/Backdrop'
 import { DECISION_BG } from '@/components/ui/Decision'
@@ -16,10 +15,15 @@ import { cn } from '@/lib/cn'
 import type { DecisionCounts, FinalDecision, Progress, Reason } from '@/lib/contract'
 import { formatDuration, formatNumber, formatPercent } from '@/lib/format'
 import { useT } from '@/lib/i18n'
+import { resultEnterReviews } from '@/lib/review/keyboard'
 import { type RecentPhoto, useAnalysisStore } from '@/store/analysis-store'
 import { useAppStore } from '@/store/app-store'
 import { useReviewStore } from '@/store/review-store'
-import { goToReview, resultKeyDown } from '@/store/support'
+
+/** Review (or Enter) on the result of a sort: straight to the review. */
+function goToReview() {
+  useAppStore.getState().reviewResults()
+}
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const DECISIONS: FinalDecision[] = ['selected', 'toReview', 'rejected']
@@ -471,7 +475,12 @@ function Session({ phase }: { phase: 'running' | 'result' }) {
   useEffect(() => {
     if (!done) return
     const onKey = (e: KeyboardEvent) => {
-      if (resultKeyDown({ key: e.key, target: e.target instanceof Element ? e.target : null, defaultPrevented: e.defaultPrevented })) e.preventDefault()
+      // Enter goes to the review only from the screen itself: a focused control
+      // keeps its Enter, and so do the dialogs over it.
+      if (e.defaultPrevented || useAppStore.getState().dialog) return
+      if (!resultEnterReviews(e.key, e.target instanceof Element ? e.target : null)) return
+      e.preventDefault()
+      goToReview()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -629,7 +638,6 @@ export function AnalysisScreen() {
           <AnimatePresence mode="wait">{phase === 'failed' ? <Failed key="failed" /> : <Session key="session" phase={phase} />}</AnimatePresence>
         </div>
       </main>
-      <SupportDialog />
     </div>
   )
 }

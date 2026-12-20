@@ -796,4 +796,17 @@ export const sv: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Kontrollera att du har läsbehörighet till den här mappen och försök sedan igen.',
     notFound: 'Den här mappen finns inte längre eller har flyttats.',
   },
+  cleanup: {
+    deleteRejected: 'Radera avvisade',
+    deleteTitle: { one: 'Flytta {count} avvisat foto till papperskorgen?', other: 'Flytta {count} avvisade foton till papperskorgen?' },
+    deleteBody: 'Foton markerade som behåll och foton att granska stannar. RAW- eller JPEG-tvillingen och .xmp-filen för varje avvisat foto följer med. Du kan lägga tillbaka dem från papperskorgen.',
+    deleteConfirm: 'Flytta till papperskorgen',
+    deleted: { one: '{count} foto flyttat till papperskorgen', other: '{count} foton flyttade till papperskorgen' },
+    deleteFailed: { one: '{count} foto kunde inte flyttas', other: '{count} foton kunde inte flyttas' },
+    rescan: 'Skanna om från början',
+    rescanTitle: 'Skanna om ”{name}”?',
+    rescanBody: 'Analysen och dina Behåll- och Avvisa-markeringar för den här mappen rensas, sedan sorteras alla foton igen. Inget foto raderas.',
+    rescanConfirm: 'Skanna om',
+    nothingRejected: 'Inget avvisat foto',
+  },
 }

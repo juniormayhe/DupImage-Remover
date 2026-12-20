@@ -796,4 +796,17 @@ export const es: Catalogue<typeof fr> = {
     permissionDeniedOther: 'Comprueba que tienes permiso de lectura en esta carpeta y vuelve a intentarlo.',
     notFound: 'Esta carpeta ya no existe o se ha movido.',
   },
+  cleanup: {
+    deleteRejected: 'Eliminar rechazadas',
+    deleteTitle: { one: '¿Mover {count} foto rechazada a la papelera?', other: '¿Mover {count} fotos rechazadas a la papelera?' },
+    deleteBody: 'Las fotos marcadas para conservar y las pendientes de revisar se quedan. El gemelo RAW o JPEG y el archivo .xmp de cada foto rechazada también se van. Puedes recuperarlas de la papelera.',
+    deleteConfirm: 'Mover a la papelera',
+    deleted: { one: '{count} foto movida a la papelera', other: '{count} fotos movidas a la papelera' },
+    deleteFailed: { one: '{count} foto no se pudo mover', other: '{count} fotos no se pudieron mover' },
+    rescan: 'Volver a analizar desde cero',
+    rescanTitle: '¿Volver a analizar «{name}»?',
+    rescanBody: 'Se borran el análisis y tus marcas de conservar y rechazar de esta carpeta, y todas las fotos se ordenan de nuevo. No se elimina ninguna foto.',
+    rescanConfirm: 'Volver a analizar',
+    nothingRejected: 'Ninguna foto rechazada',
+  },
 }

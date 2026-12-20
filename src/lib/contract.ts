@@ -240,6 +240,16 @@ export interface ProjectData {
   scenes: Scene[]
 }
 
+/** What `deleteRejected` did. */
+export interface DeleteRejectedResult {
+  /** photos moved to the Trash (with their twins and `.xmp`) */
+  deleted: number
+  /** relative paths of the photos left in place (a file could not be moved) */
+  failed: string[]
+  /** the project after the deletion */
+  project: ProjectData
+}
+
 export interface AnalysisSummary {
   projectId: string
   analyzed: number
@@ -708,6 +718,10 @@ export interface CullApi {
   openFolder(path: string, recursive: boolean): Promise<ProjectSummary>
   /** forget a project (deletes cached previews, never the photos) */
   removeProject(projectId: string): Promise<void>
+  /** moves the given photos to the Trash when they are still Rejected (never one marked Keep) */
+  deleteRejected(projectId: string, photoIds: string[]): Promise<DeleteRejectedResult>
+  /** forgets analyses and marks, then analyses the folder again (progress via events) */
+  rescanProject(projectId: string): Promise<void>
   getProject(projectId: string): Promise<ProjectData>
 
   /** Returns immediately; progress via events. Never needs an account. */
@@ -841,6 +855,8 @@ export const COMMANDS = {
   listProjects: 'list_projects',
   openFolder: 'open_folder',
   removeProject: 'remove_project',
+  deleteRejected: 'delete_rejected',
+  rescanProject: 'rescan_project',
   getProject: 'get_project',
   startAnalysis: 'start_analysis',
   cancelAnalysis: 'cancel_analysis',
