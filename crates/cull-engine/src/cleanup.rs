@@ -28,7 +28,7 @@ pub struct DeleteRejectedResult {
 
 /// Every file of a photo: the analysed file, its twins (JPEG of a RAW…) and
 /// its `.xmp` sidecar.
-fn files_of(asset: &PhotoAsset) -> Vec<PathBuf> {
+pub(crate) fn files_of(asset: &PhotoAsset) -> Vec<PathBuf> {
     let mut files = vec![asset.primary.path.clone()];
     files.extend(asset.companions.iter().map(|c| c.path.clone()));
     files.extend(asset.xmp_sidecar.clone());
@@ -39,7 +39,7 @@ fn files_of(asset: &PhotoAsset) -> Vec<PathBuf> {
 
 /// `file` sits inside `root` (its folder resolved, the file itself not
 /// followed, so a link inside the folder is trashed as a link).
-fn inside(root: &Path, file: &Path) -> bool {
+pub(crate) fn inside(root: &Path, file: &Path) -> bool {
     let (Some(parent), Some(name)) = (file.parent(), file.file_name()) else { return false };
     match std::fs::canonicalize(parent) {
         Ok(dir) => dir.join(name).starts_with(root) && file.symlink_metadata().is_ok(),
@@ -48,10 +48,12 @@ fn inside(root: &Path, file: &Path) -> bool {
 }
 
 impl Engine {
-    /// An analysis or upload of this project, or any export, is under way.
-    fn job_running(&self, project_id: &str) -> bool {
+    /// An analysis, upload or conversion of this project, or any export, is
+    /// under way.
+    pub(crate) fn job_running(&self, project_id: &str) -> bool {
         self.is_running(project_id)
             || self.uploads.lock().contains_key(project_id)
+            || self.transcodes.lock().contains_key(project_id)
             || self.exports.load(std::sync::atomic::Ordering::SeqCst) > 0
     }
 
@@ -143,7 +145,7 @@ impl Engine {
 /// Move one file to the Trash (macOS: the Finder's Trash, so it can be put
 /// back).
 #[cfg(all(target_os = "macos", not(test)))]
-fn move_to_trash(path: &Path) -> std::io::Result<()> {
+pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
     use objc2_foundation::{NSFileManager, NSString, NSURL};
     let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
     NSFileManager::defaultManager()
@@ -152,13 +154,13 @@ fn move_to_trash(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(all(not(target_os = "macos"), not(test)))]
-fn move_to_trash(_path: &Path) -> std::io::Result<()> {
+pub(crate) fn move_to_trash(_path: &Path) -> std::io::Result<()> {
     Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "moving to the Trash is only supported on macOS"))
 }
 
 /// Tests never touch the real Trash: files go to `<temp>/dupimg-test-trash`.
 #[cfg(test)]
-fn move_to_trash(path: &Path) -> std::io::Result<()> {
+pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static N: AtomicUsize = AtomicUsize::new(0);
     let dir = std::env::temp_dir().join("dupimg-test-trash").join(format!(

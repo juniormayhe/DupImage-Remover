@@ -18,6 +18,7 @@ import {
   type Precision,
   type ProjectData,
   type ProjectSummary,
+  type TranscodeResult,
   type Reason,
   type Scene,
   type SimilarGroup,
@@ -461,6 +462,41 @@ export function createMockApi(options: MockOptions = {}): CullApi {
     ps.scenes.forEach((s) => s.photoIds.forEach((id) => ps.sceneOf.set(id, s.id)))
   }
 
+  const transcodeCancel = new Set<string>()
+
+  /** Pretends to rewrite photos, one every few milliseconds, with progress. */
+  async function fakeRewrite(
+    ps: ProjectState,
+    items: { id: string; relPath: string; size: number; skip: boolean; ratio: number }[],
+  ): Promise<TranscodeResult> {
+    const projectId = ps.def.id
+    transcodeCancel.delete(projectId)
+    const result: Omit<TranscodeResult, 'project'> = { done: 0, unchanged: 0, skipped: [], bytesBefore: 0, bytesAfter: 0, cancelled: false }
+    emit('transcode-progress', { projectId, done: 0, total: items.length })
+    for (const [i, it] of items.entries()) {
+      if (transcodeCancel.has(projectId)) {
+        result.cancelled = true
+        break
+      }
+      await wait(Math.max(4, 1200 / Math.max(1, items.length)))
+      if (it.skip) {
+        result.skipped.push({ relPath: it.relPath, reason: 'transparent', message: '' })
+      } else if (it.ratio >= 1) {
+        result.unchanged += 1
+      } else {
+        result.done += 1
+        result.bytesBefore += it.size
+        const after = Math.round(it.size * it.ratio)
+        result.bytesAfter += after
+        const r = ps.byId.get(it.id)
+        if (r) r.sizeBytes = after
+      }
+      emit('transcode-progress', { projectId, done: i + 1, total: items.length })
+    }
+    transcodeCancel.delete(projectId)
+    return { ...result, project: data(ps) }
+  }
+
   function view(ps: ProjectState, r: MockRecord): PhotoView {
     const analyzed = ps.analyzed.has(r.id)
     const assessment = analyzed ? (ps.assessments.get(r.id) ?? null) : null
@@ -515,6 +551,7 @@ export function createMockApi(options: MockOptions = {}): CullApi {
       rootPath: ps.def.rootPath,
       photoCount: records.length,
       rawCount: records.filter((r) => r.hasRaw).length,
+      totalBytes: records.reduce((sum, r) => sum + r.sizeBytes, 0),
       createdAt: ps.createdAt,
       lastOpenedAt: ps.lastOpenedAt,
       analyzedAt: ps.analyzedAt,
@@ -1040,6 +1077,73 @@ export function createMockApi(options: MockOptions = {}): CullApi {
         ps.thumbsScheduled = false
         runAnalysis(ps, normalizeCriteria(ps.settings))
       }, 80),
+    // Disk-space tools. The fake shoot is RAW; a few photos act as PNG
+    // screenshots (every 31st) and the JPEG ones (or, failing those, every
+    // photo) as JPEGs, so the dialogs can be tried in a browser.
+    convertCandidates: (projectId) =>
+      respond(() =>
+        ensureRecords(project(projectId))
+          .filter((r) => r.kind === 'png' || r.kind === 'tiff' || r.index % 31 === 7)
+          .map((r) => ({
+            photoId: r.id,
+            relPath: r.kind === 'png' || r.kind === 'tiff' ? r.relPath : r.relPath.replace(/\.[^./]+$/, '.png'),
+            kind: r.kind === 'tiff' ? ('tiff' as const) : ('png' as const),
+            size: Math.round(r.sizeBytes * 0.9),
+            transparent: r.index % 4 === 3,
+            conflict: false,
+          })),
+      400),
+    convertToJpeg: async (projectId, photoIds, options) => {
+      const ps = project(projectId)
+      const all = await api.convertCandidates(projectId)
+      const wanted = new Set(photoIds)
+      const list = all.filter((c) => wanted.has(c.photoId))
+      return fakeRewrite(ps, list.map((c) => ({ id: c.photoId, relPath: c.relPath, size: c.size, skip: c.transparent && !options.matte, ratio: 0.22 })))
+    },
+    shrinkCandidates: (projectId) =>
+      respond(() => {
+        const records = ensureRecords(project(projectId))
+        const jpegs = records.filter((r) => r.kind === 'jpeg')
+        const list = jpegs.length >= 6 ? jpegs : records
+        const n = list.length
+        const k = Math.min(6, n)
+        return {
+          photoIds: list.map((r) => r.id),
+          totalBytes: list.reduce((t, r) => t + r.sizeBytes, 0),
+          samples: Array.from({ length: k }, (_, i) => list[Math.floor((i * n) / k)].id),
+        }
+      }, 150),
+    shrinkPreview: async (projectId, photoId, options) => {
+      const ps = project(projectId)
+      const r = ps.byId.get(photoId)
+      if (!r) throw new CullError('notFound', `Unknown photo ${photoId}`)
+      const originalUrl = await images.largePreview(thumbKey(ps, r), r.shot)
+      const long = Math.max(r.width, r.height)
+      const edge = options.maxLongEdge > 0 ? Math.min(options.maxLongEdge, long) : long
+      const scale = edge / long
+      const width = Math.round(r.width * scale)
+      const height = Math.round(r.height * scale)
+      const previewUrl = await reencodeInBrowser(originalUrl, scale, options.quality)
+      const newBytes = Math.round(r.sizeBytes * 0.55 * scale * scale * Math.pow(options.quality / 100, 2.2))
+      return { photoId, originalUrl, previewUrl, originalBytes: r.sizeBytes, newBytes, width, height, sourceWidth: r.width, sourceHeight: r.height }
+    },
+    shrinkPhotos: async (projectId, photoIds, options) => {
+      const ps = project(projectId)
+      const wanted = new Set(photoIds)
+      const long = (r: MockRecord) => Math.max(r.width, r.height)
+      const items = ensureRecords(ps)
+        .filter((r) => wanted.has(r.id))
+        .map((r) => {
+          const edge = options.maxLongEdge > 0 ? Math.min(options.maxLongEdge, long(r)) : long(r)
+          const ratio = 0.55 * (edge / long(r)) ** 2 * Math.pow(options.quality / 100, 2.2)
+          return { id: r.id, relPath: r.relPath, size: r.sizeBytes, skip: false, ratio: Math.min(1, ratio) }
+        })
+      return fakeRewrite(ps, items)
+    },
+    cancelTranscode: (projectId) =>
+      respond(() => {
+        transcodeCancel.add(projectId)
+      }, 0),
     getProject: async (projectId) => {
       await wait(latency)
       const ps = project(projectId)
@@ -1202,4 +1306,21 @@ export function createMockApi(options: MockOptions = {}): CullApi {
     },
   }
   return api
+}
+
+/** The browser's own JPEG encoder at `quality`, `scale` of the image's size. */
+async function reencodeInBrowser(url: string, scale: number, quality: number): Promise<string> {
+  if (!url || typeof document === 'undefined') return url
+  const img = new Image()
+  img.src = url
+  try {
+    await img.decode()
+  } catch {
+    return url
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * Math.min(1, scale * 2.5)))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * Math.min(1, scale * 2.5)))
+  canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', quality / 100)
 }

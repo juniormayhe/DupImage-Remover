@@ -857,6 +857,7 @@ dependencies = [
  "log",
  "rayon",
  "sha1_smol",
+ "tempfile",
  "thiserror 2.0.21",
  "zune-core",
  "zune-jpeg",

@@ -2,7 +2,7 @@ import { Button, Modal, ModalBody, ModalContent } from '@heroui/react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { InstantMark } from '@/components/ui/Logo'
+import { AppMark } from '@/components/ui/Logo'
 import { api } from '@/lib/api'
 import { useLanguage, useT } from '@/lib/i18n'
 import { releaseHighlights } from '@/lib/release-notes'
@@ -79,7 +79,7 @@ function Announcement({ version, onClose }: { version: string; onClose: () => vo
         transition={{ type: 'spring', duration: 0.5, bounce: 0.15 }}
         className="relative rounded-[22px] shadow-[0_18px_48px_-14px_rgba(88,64,240,0.85)]"
       >
-        <InstantMark size={72} />
+        <AppMark size={72} />
       </motion.div>
       <p className="relative mt-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a599f5]">{t('update.eyebrow')}</p>
       <h2 className="tabular relative mt-1.5 text-balance text-[22px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{t('update.title', { version })}</h2>

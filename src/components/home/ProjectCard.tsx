@@ -7,7 +7,7 @@ import { DECISION_BG } from '@/components/ui/Decision'
 import type { FinalDecision, ProjectSummary } from '@/lib/contract'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { formatNumber, formatRelative } from '@/lib/format'
+import { formatBytes, formatNumber, formatRelative } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { isMac } from '@/lib/platform'
 import { useAppStore } from '@/store/app-store'
@@ -97,10 +97,12 @@ export const ProjectCard = memo(function ProjectCard({
       </div>
       <div className="px-3 pb-3 pt-1.5 text-left">
         <h3 className="truncate text-[13px] font-semibold text-white">{project.name}</h3>
+        <p className="tabular mt-1 truncate text-[11px] text-white/55">
+          {t('common.photos', { count: project.photoCount })}
+          {project.totalBytes > 0 && ` · ${formatBytes(project.totalBytes)}`}
+        </p>
         <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="truncate text-[11px] text-white/40">
-            {t('common.photos', { count: project.photoCount })} · {formatRelative(project.lastOpenedAt)}
-          </span>
+          <span className="truncate text-[11px] text-white/35">{formatRelative(project.lastOpenedAt)}</span>
           {analyzed ? (
             <span className="flex shrink-0 items-center gap-2">
               <Count decision="selected" value={project.counts.selected} label={t('home.kept', { count: project.counts.selected })} />

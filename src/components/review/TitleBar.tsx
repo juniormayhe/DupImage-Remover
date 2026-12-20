@@ -1,6 +1,6 @@
 import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Tooltip } from '@heroui/react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, Ellipsis, FolderSearch, Keyboard, RotateCcw, Search, Share, Trash2 } from 'lucide-react'
+import { ChevronLeft, Ellipsis, FileImage, FolderSearch, Keyboard, Minimize2, RotateCcw, Search, Share, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { UploadPill } from '@/components/export/UploadPill'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -9,7 +9,7 @@ import { WindowBar } from '@/components/ui/WindowBar'
 import { UpdateNotice } from '@/components/update/UpdateNotice'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { api } from '@/lib/api'
-import { formatNumber } from '@/lib/format'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { isMac, modLabel } from '@/lib/platform'
 import type { FilterTab } from '@/lib/review/view'
@@ -56,6 +56,7 @@ function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>
   const t = useT()
   const project = useReviewStore((s) => s.project)
   const total = useReviewStore((s) => s.dateOrder.length)
+  const totalBytes = useReviewStore((s) => Object.values(s.photos).reduce((sum, p) => sum + p.sizeBytes, 0))
   const active = useReviewStore((s) => s.search.hits !== null || s.search.status === 'loading' || s.search.query !== '')
   const focusTick = useWorkspaceStore((s) => s.searchFocusTick)
   const seen = useRef(focusTick)
@@ -101,6 +102,7 @@ function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>
               </h1>
               <p className="tabular truncate text-[11px] leading-tight text-default-400" data-tauri-drag-region>
                 {t('common.photos', { count: total })}
+                {totalBytes > 0 && ` · ${formatBytes(totalBytes)}`}
               </p>
             </div>
             {plus && (
@@ -207,8 +209,14 @@ export function TitleBar() {
             >
               {t('cleanup.rescan')}
             </DropdownItem>
-            <DropdownItem key="reveal" startContent={<FolderSearch className="size-4" />} onPress={() => project && void api().revealInFolder(project.rootPath)}>
+            <DropdownItem key="reveal" showDivider startContent={<FolderSearch className="size-4" />} onPress={() => project && void api().revealInFolder(project.rootPath)}>
               {isMac() ? t('common.revealInFinder') : t('common.revealInExplorer')}
+            </DropdownItem>
+            <DropdownItem key="convert" startContent={<FileImage className="size-4" />} isDisabled={deleting} onPress={() => openDialog('convert')}>
+              {t('space.menuConvert')}
+            </DropdownItem>
+            <DropdownItem key="shrink" showDivider startContent={<Minimize2 className="size-4" />} isDisabled={deleting} onPress={() => openDialog('shrink')}>
+              {t('space.menuShrink')}
             </DropdownItem>
             <DropdownItem key="shortcuts" startContent={<Keyboard className="size-4" />} shortcut="?" onPress={() => openDialog('shortcuts')}>
               {t('review.shortcuts')}

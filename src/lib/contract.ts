@@ -219,6 +219,8 @@ export interface ProjectSummary {
   rootPath: string
   photoCount: number
   rawCount: number
+  /** Bytes on disk of every file of every photo (RAW, JPEG, sidecars). */
+  totalBytes: number
   createdAt: number
   lastOpenedAt: number
   analyzedAt: number | null
@@ -247,6 +249,75 @@ export interface DeleteRejectedResult {
   /** relative paths of the photos left in place (a file could not be moved) */
   failed: string[]
   /** the project after the deletion */
+  project: ProjectData
+}
+
+/** A PNG/TIFF photo that can become a JPEG (`convertCandidates`). */
+export interface ConvertCandidate {
+  photoId: string
+  relPath: string
+  kind: FileKind
+  size: number
+  /** has see-through pixels: JPEG cannot keep them */
+  transparent: boolean
+  /** a file with the JPEG's name already exists: it is skipped */
+  conflict: boolean
+}
+
+export interface ConvertOptions {
+  /** 1–100 */
+  quality: number
+  /** colour laid under see-through pixels, `null` = skip those photos */
+  matte: [number, number, number] | null
+}
+
+/** JPEG photos `shrinkPhotos` can work on (a RAW's JPEG twin is not one). */
+export interface ShrinkCandidates {
+  photoIds: string[]
+  totalBytes: number
+  /** a few photos spread over the shoot, for the preview */
+  samples: string[]
+}
+
+export interface ShrinkOptions {
+  /** 1–100 */
+  quality: number
+  /** longest side in pixels, 0 = keep the size (never enlarges) */
+  maxLongEdge: number
+}
+
+/** One photo shrunk into the cache, nothing written to the folder. */
+export interface ShrinkPreview {
+  photoId: string
+  originalUrl: string
+  previewUrl: string
+  originalBytes: number
+  newBytes: number
+  width: number
+  height: number
+  sourceWidth: number
+  sourceHeight: number
+}
+
+export interface TranscodeFailure {
+  relPath: string
+  /** `exists`: a file with the new name is there; `transparent`: skipped on request; `error` */
+  reason: 'exists' | 'transparent' | 'error'
+  message: string
+}
+
+/** What `convertToJpeg` / `shrinkPhotos` did. */
+export interface TranscodeResult {
+  /** photos rewritten (originals in the Trash) */
+  done: number
+  /** photos left as they were: the new file was not smaller */
+  unchanged: number
+  skipped: TranscodeFailure[]
+  /** size of the rewritten photos before and after */
+  bytesBefore: number
+  bytesAfter: number
+  /** stopped before the end */
+  cancelled: boolean
   project: ProjectData
 }
 
@@ -722,6 +793,16 @@ export interface CullApi {
   deleteRejected(projectId: string, photoIds: string[]): Promise<DeleteRejectedResult>
   /** forgets analyses and marks, then analyses the folder again (progress via events) */
   rescanProject(projectId: string): Promise<void>
+  /** PNG/TIFF photos and whether each has see-through pixels */
+  convertCandidates(projectId: string): Promise<ConvertCandidate[]>
+  /** converts to JPEG; originals go to the Trash; emits `transcode-progress` */
+  convertToJpeg(projectId: string, photoIds: string[], options: ConvertOptions): Promise<TranscodeResult>
+  shrinkCandidates(projectId: string): Promise<ShrinkCandidates>
+  shrinkPreview(projectId: string, photoId: string, options: ShrinkOptions): Promise<ShrinkPreview>
+  /** shrinks JPEGs in place; originals go to the Trash; emits `transcode-progress` */
+  shrinkPhotos(projectId: string, photoIds: string[], options: ShrinkOptions): Promise<TranscodeResult>
+  /** stops a conversion or shrink after the photos being written */
+  cancelTranscode(projectId: string): Promise<void>
   getProject(projectId: string): Promise<ProjectData>
 
   /** Returns immediately; progress via events. Never needs an account. */
@@ -768,6 +849,8 @@ export interface CullEvents {
   'analysis-photo': { projectId: string; photo: PhotoView }
   'analysis-done': AnalysisSummary
   'analysis-error': { projectId: string; code: string; message: string }
+  /** a conversion or shrink went one photo further */
+  'transcode-progress': { projectId: string; done: number; total: number }
   'upload-progress': UploadProgress
   'upload-done': UploadReport & { projectId: string }
   'upload-error': { projectId: string; code: string; message: string }
@@ -857,6 +940,12 @@ export const COMMANDS = {
   removeProject: 'remove_project',
   deleteRejected: 'delete_rejected',
   rescanProject: 'rescan_project',
+  convertCandidates: 'convert_candidates',
+  convertToJpeg: 'convert_to_jpeg',
+  shrinkCandidates: 'shrink_candidates',
+  shrinkPreview: 'shrink_preview',
+  shrinkPhotos: 'shrink_photos',
+  cancelTranscode: 'cancel_transcode',
   getProject: 'get_project',
   startAnalysis: 'start_analysis',
   cancelAnalysis: 'cancel_analysis',

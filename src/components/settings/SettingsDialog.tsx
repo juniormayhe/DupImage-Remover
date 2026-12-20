@@ -8,7 +8,7 @@ import { PrivacySettings } from '@/components/privacy/PrivacySettings'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SettingRow as Row } from '@/components/ui/SettingRow'
 import { PrecisionChoice } from '@/components/precision/PrecisionChoice'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { UpdateSettings } from '@/components/update/UpdateSettings'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -217,7 +217,7 @@ function AboutPanel() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <InstantLogo size="md" />
+        <AppLogo size="md" />
         <Button size="sm" variant="light" radius="lg" endContent={<ExternalLink className="size-3.5" />} onPress={() => void api().openExternal(PELLI_URL)}>
           {t('settings.about.website')}
         </Button>

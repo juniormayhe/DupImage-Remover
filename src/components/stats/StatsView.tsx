@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { usePlusStore } from '@/store/plus-store'
 import { EASE, Reveal } from './parts'
-import { StatsDetailView, TotalTiles } from './StatsDetail'
+import { SpaceTile, StatsDetailView, TotalTiles } from './StatsDetail'
 
 const FADE = {
   initial: { opacity: 0, y: 6 },
@@ -96,6 +96,7 @@ export function StatsView({ onBack }: { onBack: () => void }) {
           ) : (
             <Reveal index={0} className="grid grid-cols-4 gap-3">
               <TotalTiles stats={stats} />
+              <SpaceTile />
             </Reveal>
           )}
         </div>

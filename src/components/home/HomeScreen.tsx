@@ -4,7 +4,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { useFolderDrop } from '@/hooks/use-folder-drop'
 import { StatsView } from '@/components/stats/StatsView'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { Backdrop } from '@/components/ui/Backdrop'
 import { WindowBar } from '@/components/ui/WindowBar'
 import { UploadPill } from '@/components/export/UploadPill'
@@ -62,7 +62,7 @@ export function HomeScreen() {
       <div aria-hidden className={`pointer-events-none absolute inset-3 z-30 rounded-[28px] ring-2 ring-[#7c6af0]/60 transition-opacity duration-300 ${over ? 'opacity-100' : 'opacity-0'}`} />
 
       <WindowBar>
-        <InstantLogo size="sm" className="text-white" />
+        <AppLogo size="sm" className="text-white" />
         <div className="ml-auto flex items-center gap-1.5">
           <UploadPill className="mr-1" />
           <UpdateNotice className="mr-1" />

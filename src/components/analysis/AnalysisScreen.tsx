@@ -6,7 +6,7 @@ import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { Backdrop } from '@/components/ui/Backdrop'
 import { DECISION_BG } from '@/components/ui/Decision'
 import { LiquidOrb } from '@/components/ui/LiquidOrb'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { ReasonIcon } from '@/components/ui/ReasonIcon'
 import { WindowBar } from '@/components/ui/WindowBar'
 import { UpdateNotice } from '@/components/update/UpdateNotice'
@@ -629,7 +629,7 @@ export function AnalysisScreen() {
     <div className="dark relative flex h-full flex-col overflow-hidden text-white">
       <Backdrop />
       <WindowBar>
-        <InstantLogo size="sm" className="text-white" />
+        <AppLogo size="sm" className="text-white" />
         {project && <span className="ml-3 truncate text-[13px] text-white/45">{project.name}</span>}
         <UpdateNotice className="ml-auto" />
       </WindowBar>

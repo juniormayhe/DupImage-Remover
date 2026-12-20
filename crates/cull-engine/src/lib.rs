@@ -45,6 +45,7 @@ pub mod system;
 pub mod telemetry;
 #[cfg(test)]
 mod testing;
+pub mod transcode;
 pub mod upload;
 mod uploader;
 pub mod view;
@@ -360,6 +361,8 @@ pub struct Engine {
     pub(crate) uploads: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Exports under way ([`Counted`]).
     pub(crate) exports: AtomicUsize,
+    /// Conversions/shrinks under way, by project, with their stop flag.
+    pub(crate) transcodes: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub(crate) pack: modelpack::PackManager,
     /// Origin of the Pelli API ([`pelli::api_url`]).
     pub(crate) api_url: RwLock<String>,
@@ -394,6 +397,7 @@ impl Engine {
             running: Mutex::new(HashMap::new()),
             uploads: Mutex::new(HashMap::new()),
             exports: AtomicUsize::new(0),
+            transcodes: Mutex::new(HashMap::new()),
             settings: RwLock::new(settings),
         });
         engine.reload_models();
@@ -615,6 +619,12 @@ impl Engine {
             root_path: p.root_path.to_string_lossy().into_owned(),
             photo_count: st.assets.len() as u32,
             raw_count: st.assets.iter().filter(|a| a.primary.kind == FileKind::Raw).count() as u32,
+            total_bytes: st
+                .assets
+                .iter()
+                .flat_map(|a| std::iter::once(&a.primary).chain(a.companions.iter()))
+                .map(|f| f.size)
+                .sum(),
             created_at: p.created_at,
             last_opened_at: p.last_opened_at,
             analyzed_at: p.analyzed_at,

@@ -10,7 +10,7 @@ import { useReviewStore } from './review-store'
 import { useWorkspaceStore } from './workspace-store'
 
 export type Screen = 'onboarding' | 'home' | 'analysis' | 'workspace'
-export type Dialog = 'settings' | 'export' | 'shortcuts' | 'preAnalysis'
+export type Dialog = 'settings' | 'export' | 'shortcuts' | 'preAnalysis' | 'convert' | 'shrink'
 export type SettingsTab = 'general' | 'analysis' | 'privacy' | 'cache' | 'about'
 
 /** Settings the interface changes itself (the engine keeps the cache's own). */
