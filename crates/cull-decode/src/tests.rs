@@ -812,6 +812,7 @@ fn transparent_png_shows_a_checker_not_black() {
     let (rgb, _) = decode_image_file(&path, &mut src, &head).unwrap();
     // Opaque pixels keep their colour; the see-through corner is a checker.
     assert_eq!(rgb.get_pixel(128, 128).0, [0, 0, 0]);
-    let corner: Vec<u8> = [(0, 0), (4, 0), (0, 4), (4, 4)].iter().map(|&(x, y)| rgb.get_pixel(x, y).0[0]).collect();
-    assert_eq!(corner, vec![58, 242, 242, 58]);
+    // 256 / 24 = 10 px squares: light gray, then white.
+    let corner: Vec<u8> = [(0, 0), (10, 0), (0, 10), (10, 10)].iter().map(|&(x, y)| rgb.get_pixel(x, y).0[0]).collect();
+    assert_eq!(corner, vec![204, 255, 255, 204]);
 }

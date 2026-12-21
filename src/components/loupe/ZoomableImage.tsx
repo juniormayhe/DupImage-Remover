@@ -5,8 +5,16 @@ import { cn } from '@/lib/cn'
 import type { ZoomState } from '@/store/workspace-store'
 
 const PREVIEW_EDGE = 2048
-/** Dark gray and white squares, the usual sign of a transparent background. */
-export const TRANSPARENCY_CHECKER = 'repeating-conic-gradient(#3a3a3a 0% 25%, #f2f2f2 0% 50%) 0 0 / 16px 16px'
+/** Squares across the long edge; the thumbnails bake the same count (cull-decode `over_checker`). */
+export const CHECKER_SQUARES = 24
+/**
+ * White and light gray squares, the usual sign of a transparent background.
+ * Sized in image pixels so it scales with the photo and looks like the thumbnail.
+ */
+export function transparencyChecker(iw: number, ih: number): string {
+  const tile = (Math.max(iw, ih) / CHECKER_SQUARES) * 2
+  return `repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 0 0 / ${tile}px ${tile}px`
+}
 const PADDING = 24
 
 export interface ViewTransform {
@@ -152,7 +160,7 @@ export function ZoomableImage({
             transition: dragging ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms',
             boxShadow: '0 12px 40px rgba(0,0,0,0.25)',
             // Shows through the see-through parts of a PNG only.
-            background: TRANSPARENCY_CHECKER,
+            background: transparencyChecker(iw, ih),
           }}
         />
       )}

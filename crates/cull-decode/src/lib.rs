@@ -467,19 +467,19 @@ fn decode_image_file(path: &Path, src: &mut FileSource, head: &[u8]) -> FResult<
     Ok((img, exif))
 }
 
-/// Dark gray and white squares under the see-through pixels (the loupe shows
-/// the same pattern), so thumbnails and previews of a transparent PNG or TIFF
-/// show its shape instead of black. About 64 squares across the long edge,
-/// so the pattern stays visible once the thumbnail is shrunk.
+/// Light gray and white squares under the see-through pixels (the loupe shows
+/// the same pattern, see `transparencyChecker` in ZoomableImage.tsx), so
+/// thumbnails and previews of a transparent PNG or TIFF show its shape
+/// instead of black. 24 squares across the long edge, like the loupe.
 pub fn over_checker(img: &image::RgbaImage) -> RgbImage {
-    const DARK: f32 = 58.0;
-    const LIGHT: f32 = 242.0;
+    const GRAY: f32 = 204.0;
+    const WHITE: f32 = 255.0;
     let (w, h) = img.dimensions();
-    let cell = (w.max(h) / 64).max(4);
+    let cell = (w.max(h) / 24).max(1);
     RgbImage::from_fn(w, h, |x, y| {
         let p = img.get_pixel(x, y).0;
         let a = p[3] as f32 / 255.0;
-        let bg = if ((x / cell) + (y / cell)) % 2 == 0 { DARK } else { LIGHT };
+        let bg = if ((x / cell) + (y / cell)) % 2 == 0 { GRAY } else { WHITE };
         let mix = |c: u8| (c as f32 * a + bg * (1.0 - a)).round() as u8;
         image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])])
     })
