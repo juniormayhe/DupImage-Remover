@@ -838,6 +838,8 @@ export const sv: Catalogue<typeof fr> = {
     matteColor: 'Välj en färg',
     matteHex: 'Hex-färg',
     matteMore: 'Fler färger…',
+    matteShade: 'Nyans och ljusstyrka',
+    matteHue: 'Kulör',
     conflicts: { one: '{count} foto hoppas över: det finns redan en JPEG med samma namn.', other: '{count} foton hoppas över: det finns redan en JPEG med samma namn.' },
     convertGo: { one: 'Konvertera {count} foto', other: 'Konvertera {count} foton' },
     shrinkTitle: 'Krymp foton',

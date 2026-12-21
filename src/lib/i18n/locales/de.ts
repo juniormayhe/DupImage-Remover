@@ -838,6 +838,8 @@ export const de: Catalogue<typeof fr> = {
     matteColor: 'Farbe wählen',
     matteHex: 'Hex-Farbe',
     matteMore: 'Weitere Farben…',
+    matteShade: 'Farbton und Helligkeit',
+    matteHue: 'Farbton',
     conflicts: { one: '{count} Foto wird übersprungen: Ein JPEG mit gleichem Namen gibt es schon.', other: '{count} Fotos werden übersprungen: Ein JPEG mit gleichem Namen gibt es schon.' },
     convertGo: { one: '{count} Foto umwandeln', other: '{count} Fotos umwandeln' },
     shrinkTitle: 'Fotos verkleinern',

@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { useReviewStore } from '@/store/review-store'
 import { TranscodeReport, TranscodeRunning } from './TranscodeProgress'
+import { hexToRgb } from './colorMath'
 import { MatteColorPicker } from './MatteColorPicker'
 import { KIND_LABEL, matchesKind, TypeStep, useSelectedIds, type KindChoice } from './TypeStep'
 import { useTranscodeRun } from './useTranscodeRun'
@@ -16,11 +17,6 @@ import { useTranscodeRun } from './useTranscodeRun'
 type Matte = 'skip' | 'white' | 'black' | 'color'
 
 const CONVERT_KINDS: FileKind[] = ['png', 'tiff', 'webp', 'avif', 'svg']
-
-function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
 
 export function ConvertDialog() {
   const open = useAppStore((s) => s.dialog === 'convert')

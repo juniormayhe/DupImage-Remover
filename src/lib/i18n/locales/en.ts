@@ -838,6 +838,8 @@ export const en: Catalogue<typeof fr> = {
     matteColor: 'Pick a color',
     matteHex: 'Hex color',
     matteMore: 'More colors…',
+    matteShade: 'Shade',
+    matteHue: 'Hue',
     conflicts: { one: '{count} photo is skipped: a JPEG with the same name is already there.', other: '{count} photos are skipped: a JPEG with the same name is already there.' },
     convertGo: { one: 'Convert {count} photo', other: 'Convert {count} photos' },
     shrinkTitle: 'Shrink photos',
