@@ -1,17 +1,20 @@
 import { Button, Modal, ModalBody, ModalContent, Slider, Spinner } from '@heroui/react'
-import { FileImage, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, FileImage, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api, toCullError } from '@/lib/api'
-import type { ConvertCandidate } from '@/lib/contract'
+import type { ConvertCandidate, FileKind } from '@/lib/contract'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { useReviewStore } from '@/store/review-store'
 import { TranscodeReport, TranscodeRunning } from './TranscodeProgress'
+import { KIND_LABEL, matchesKind, TypeStep, useSelectedIds, type KindChoice } from './TypeStep'
 import { useTranscodeRun } from './useTranscodeRun'
 
 type Matte = 'skip' | 'white' | 'black' | 'color'
+
+const CONVERT_KINDS: FileKind[] = ['png', 'tiff', 'webp', 'avif', 'svg']
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)
@@ -52,6 +55,10 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
   const [matte, setMatte] = useState<Matte>('skip')
   const [color, setColor] = useState('#808080')
   const [quality, setQuality] = useState(90)
+  // Photos selected in the grid: only those. Otherwise first pick the file types.
+  const selected = useSelectedIds()
+  const [choice, setChoice] = useState<KindChoice>('all')
+  const [step, setStep] = useState<'types' | 'settings'>(selected ? 'settings' : 'types')
 
   useEffect(() => {
     if (!projectId) return
@@ -68,15 +75,17 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
     }
   }, [projectId])
 
-  const usable = useMemo(() => (candidates ?? []).filter((c) => !c.conflict), [candidates])
+  // The photos this run is about: the selected ones, or the types picked.
+  const pool = useMemo(
+    () => (candidates ?? []).filter((c) => (selected ? selected.has(c.photoId) : matchesKind(choice, c.kind))),
+    [candidates, selected, choice],
+  )
+  const usable = useMemo(() => pool.filter((c) => !c.conflict), [pool])
   const transparent = usable.filter((c) => c.transparent)
-  const conflicts = (candidates ?? []).filter((c) => c.conflict).length
+  const conflicts = pool.filter((c) => c.conflict).length
   const chosen = matte === 'skip' ? usable.filter((c) => !c.transparent) : usable
   const totalBytes = usable.reduce((t, c) => t + c.size, 0)
-  const kinds = [
-    { n: usable.filter((c) => c.kind === 'png').length, label: 'PNG' },
-    { n: usable.filter((c) => c.kind === 'tiff').length, label: 'TIFF' },
-  ]
+  const kinds = CONVERT_KINDS.map((k) => ({ n: usable.filter((c) => c.kind === k).length, label: KIND_LABEL[k] }))
     .filter((k) => k.n > 0)
     .map((k) => `${formatNumber(k.n)} ${k.label}`)
     .join(', ')
@@ -91,6 +100,22 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
     return (
       <ModalBody className="p-7">
         <TranscodeReport result={runner.state.result} kind="convert" onClose={onClose} />
+      </ModalBody>
+    )
+
+  if (step === 'types' && candidates && candidates.length > 0)
+    return (
+      <ModalBody className="gap-0 p-7">
+        <TypeStep
+          icon={<FileImage className="size-5" aria-hidden />}
+          title={t('space.convertTypesTitle')}
+          kinds={CONVERT_KINDS}
+          items={candidates}
+          choice={choice}
+          onChoice={setChoice}
+          onContinue={() => setStep('settings')}
+          onCancel={onClose}
+        />
       </ModalBody>
     )
 
@@ -114,13 +139,14 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
             </p>
           ) : usable.length === 0 ? (
             <>
-              <p className="text-[18px] font-semibold">{t('space.convertNone')}</p>
+              <p className="text-[18px] font-semibold">{t(selected ? 'space.convertNoneSelected' : 'space.convertNone')}</p>
               <p className="mt-1 text-[13px] text-default-500">{t('space.convertNoneBody')}</p>
             </>
           ) : (
             <>
               <p className="text-[18px] font-semibold">{t('space.convertTitle', { count: usable.length })}</p>
               <p className="mt-1 text-[13px] text-default-500">{t('space.convertBody', { kinds, size: formatBytes(totalBytes) })}</p>
+              {selected && <p className="mt-1 text-[13px] text-[#b9aefc]">{t('space.selectedOnly', { count: selected.size })}</p>}
             </>
           )}
         </div>
@@ -174,6 +200,11 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
       {usable.length > 0 && <p className="mt-3 text-[12px] text-default-500">{t('space.trashNote')}</p>}
 
       <div className="mt-6 flex justify-end gap-2">
+        {!selected && candidates && candidates.length > 0 && (
+          <Button variant="light" radius="full" className="mr-auto" startContent={<ChevronLeft className="size-4" />} onPress={() => setStep('types')}>
+            {t('space.back')}
+          </Button>
+        )}
         <Button variant="light" radius="full" onPress={onClose}>
           {t('space.cancel')}
         </Button>
@@ -192,7 +223,7 @@ function Thumb({ id }: { id: string }) {
   return (
     <span
       className="h-9 w-12 overflow-hidden rounded-md border border-white/10"
-      style={{ background: 'repeating-conic-gradient(#3a3a3a 0 25%, #555 0 50%) 0 0/10px 10px' }}
+      style={{ background: 'repeating-conic-gradient(#cccccc 0 25%, #ffffff 0 50%) 0 0/10px 10px' }}
     >
       {url && <img src={url} alt="" className="h-full w-full object-cover" draggable={false} />}
     </span>

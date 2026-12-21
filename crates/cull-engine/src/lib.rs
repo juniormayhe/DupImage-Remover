@@ -825,7 +825,7 @@ impl Engine {
             .cloned()
             .ok_or_else(|| EngineError::PhotoNotFound(photo_id.to_string()))?;
         // A PNG is shown as it is: a JPEG copy would lose its transparency.
-        if matches!(asset.primary.kind, FileKind::Jpeg | FileKind::Png) {
+        if matches!(asset.primary.kind, FileKind::Jpeg | FileKind::Png | FileKind::Webp) {
             return Ok(asset.primary.path.clone());
         }
         let cached = self.project_cache_dir(project_id).join(format!("{photo_id}.f.jpg"));

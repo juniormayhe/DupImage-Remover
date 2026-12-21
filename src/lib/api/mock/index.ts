@@ -1085,14 +1085,18 @@ export function createMockApi(options: MockOptions = {}): CullApi {
       respond(() =>
         ensureRecords(project(projectId))
           .filter((r) => r.kind === 'png' || r.kind === 'tiff' || r.index % 31 === 7)
-          .map((r) => ({
+          .map((r) => {
+            // Some of every convertible type, for the type picker.
+            const kind = r.kind === 'png' || r.kind === 'tiff' ? r.kind : (['png', 'webp', 'avif', 'svg'] as const)[r.index % 4]
+            return {
             photoId: r.id,
-            relPath: r.kind === 'png' || r.kind === 'tiff' ? r.relPath : r.relPath.replace(/\.[^./]+$/, '.png'),
-            kind: r.kind === 'tiff' ? ('tiff' as const) : ('png' as const),
+            relPath: r.kind === 'png' || r.kind === 'tiff' ? r.relPath : r.relPath.replace(/\.[^./]+$/, `.${kind}`),
+            kind,
             size: Math.round(r.sizeBytes * 0.9),
             transparent: r.index % 4 === 3,
             conflict: false,
-          })),
+            }
+          }),
       400),
     convertToJpeg: async (projectId, photoIds, options) => {
       const ps = project(projectId)
@@ -1106,13 +1110,12 @@ export function createMockApi(options: MockOptions = {}): CullApi {
         const records = ensureRecords(project(projectId))
         const jpegs = records.filter((r) => r.kind === 'jpeg')
         const list = jpegs.length >= 6 ? jpegs : records
-        const n = list.length
-        const k = Math.min(6, n)
-        return {
-          photoIds: list.map((r) => r.id),
-          totalBytes: list.reduce((t, r) => t + r.sizeBytes, 0),
-          samples: Array.from({ length: k }, (_, i) => list[Math.floor((i * n) / k)].id),
-        }
+        // Mostly JPEG, with some of the other shrinkable types.
+        return list.map((r) => ({
+          photoId: r.id,
+          kind: r.kind === 'jpeg' && r.index % 9 === 4 ? ('png' as const) : r.kind === 'jpeg' && r.index % 13 === 6 ? ('webp' as const) : ('jpeg' as const),
+          size: r.sizeBytes,
+        }))
       }, 150),
     shrinkPreview: async (projectId, photoId, options) => {
       const ps = project(projectId)

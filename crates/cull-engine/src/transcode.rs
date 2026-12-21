@@ -1,5 +1,5 @@
-//! Saving disk space in a project's folder: convert PNG/TIFF photos to JPEG,
-//! and shrink JPEG photos (lower quality, fewer pixels).
+//! Saving disk space in a project's folder: convert PNG/TIFF/WebP/AVIF/SVG
+//! photos to JPEG, and shrink photos in their own type (lower quality, fewer pixels).
 //!
 //! Every file is swapped safely, one at a time: the new JPEG is written next
 //! to the original under a hidden temporary name, then the original goes to
@@ -11,7 +11,7 @@
 use crate::cleanup::{inside, move_to_trash};
 use crate::view::ProjectData;
 use crate::{Engine, EngineError, Result};
-use cull_decode::transcode::{has_transparency, reencode_as_jpeg, JpegOptions};
+use cull_decode::transcode::{has_transparency, reencode_as_jpeg, shrink_keeping_type, JpegOptions};
 use cull_types::{FileKind, PhotoAsset, SourceFile};
 use parking_lot::Mutex;
 use rayon::prelude::*;
@@ -37,14 +37,29 @@ pub struct ConvertCandidate {
     pub conflict: bool,
 }
 
-/// The JPEG photos [`Engine::shrink_photos`] can work on.
+/// A photo [`Engine::shrink_photos`] can work on: JPEG, PNG, TIFF, WebP or AVIF.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ShrinkCandidates {
-    pub photo_ids: Vec<String>,
-    pub total_bytes: u64,
-    /// A few photos spread over the shoot, for the preview.
-    pub samples: Vec<String>,
+pub struct ShrinkCandidate {
+    pub photo_id: String,
+    pub kind: FileKind,
+    pub size: u64,
+}
+
+/// Kinds a shrink rewrites, each in its own type.
+fn shrinkable(kind: FileKind) -> bool {
+    matches!(kind, FileKind::Jpeg | FileKind::Png | FileKind::Tiff | FileKind::Webp | FileKind::Avif)
+}
+
+/// Extension of a shrunk file in the preview cache.
+fn extension_of(kind: FileKind) -> &'static str {
+    match kind {
+        FileKind::Png => "png",
+        FileKind::Tiff => "tif",
+        FileKind::Webp => "webp",
+        FileKind::Avif => "avif",
+        _ => "jpg",
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -184,13 +199,13 @@ impl Engine {
         Ok(self.state(project_id)?.lock().assets.clone())
     }
 
-    /// PNG and TIFF photos of the project, with what converting them needs
+    /// PNG, TIFF, WebP, AVIF and SVG photos of the project, with what converting them needs
     /// to know (see-through pixels, a JPEG of the same name already there).
     pub fn convert_candidates(&self, project_id: &str) -> Result<Vec<ConvertCandidate>> {
         let assets = self.assets_of(project_id)?;
         Ok(assets
             .par_iter()
-            .filter(|a| matches!(a.primary.kind, FileKind::Png | FileKind::Tiff))
+            .filter(|a| matches!(a.primary.kind, FileKind::Png | FileKind::Tiff | FileKind::Webp | FileKind::Avif | FileKind::Svg))
             .map(|a| {
                 let transparent = has_transparency(&a.primary.path, a.primary.kind).unwrap_or(false);
                 ConvertCandidate {
@@ -205,19 +220,16 @@ impl Engine {
             .collect())
     }
 
-    /// JPEG photos of the project (a RAW's JPEG twin is not one: the RAW is
-    /// the photo), and a few samples for the preview. Clears old previews.
-    pub fn shrink_candidates(&self, project_id: &str) -> Result<ShrinkCandidates> {
+    /// JPEG, PNG, TIFF, WebP and AVIF photos of the project (a RAW's JPEG
+    /// twin is not one: the RAW is the photo). Clears old previews.
+    pub fn shrink_candidates(&self, project_id: &str) -> Result<Vec<ShrinkCandidate>> {
         let _ = std::fs::remove_dir_all(self.project_cache_dir(project_id).join(PREVIEW_DIR));
-        let jpegs: Vec<PhotoAsset> =
-            self.assets_of(project_id)?.into_iter().filter(|a| a.primary.kind == FileKind::Jpeg).collect();
-        let n = jpegs.len();
-        let samples = (0..n.min(6)).map(|i| jpegs[i * n / n.min(6)].id.clone()).collect();
-        Ok(ShrinkCandidates {
-            total_bytes: jpegs.iter().map(|a| a.primary.size).sum(),
-            photo_ids: jpegs.into_iter().map(|a| a.id).collect(),
-            samples,
-        })
+        Ok(self
+            .assets_of(project_id)?
+            .into_iter()
+            .filter(|a| shrinkable(a.primary.kind))
+            .map(|a| ShrinkCandidate { photo_id: a.id, kind: a.primary.kind, size: a.primary.size })
+            .collect())
     }
 
     /// Shrinks one photo into the cache to show it beside the original.
@@ -225,17 +237,20 @@ impl Engine {
         let asset = self
             .assets_of(project_id)?
             .into_iter()
-            .find(|a| a.id == photo_id && a.primary.kind == FileKind::Jpeg)
+            .find(|a| a.id == photo_id && shrinkable(a.primary.kind))
             .ok_or_else(|| EngineError::PhotoNotFound(photo_id.to_string()))?;
-        let out = reencode_as_jpeg(
+        let kind = asset.primary.kind;
+        let out = shrink_keeping_type(
             &asset.primary.path,
-            FileKind::Jpeg,
+            kind,
             &JpegOptions { quality: opts.quality, max_long_edge: opts.max_long_edge, matte: [255; 3] },
         )?;
-        let path = self
-            .project_cache_dir(project_id)
-            .join(PREVIEW_DIR)
-            .join(format!("{photo_id}-q{}-e{}.jpg", opts.quality, opts.max_long_edge));
+        let path = self.project_cache_dir(project_id).join(PREVIEW_DIR).join(format!(
+            "{photo_id}-q{}-e{}.{}",
+            opts.quality,
+            opts.max_long_edge,
+            extension_of(kind)
+        ));
         crate::pipeline::write_atomic(&path, &out.bytes)?;
         Ok(ShrinkPreview {
             photo_id: photo_id.to_string(),
@@ -260,7 +275,7 @@ impl Engine {
         self.run_transcode(project_id, photo_ids, Job::Convert(opts))
     }
 
-    /// Shrink these JPEG photos in place; originals go to the Trash.
+    /// Shrink these photos in place, each in its own type; originals go to the Trash.
     pub fn shrink_photos(
         &self,
         project_id: &str,
@@ -369,8 +384,8 @@ impl Engine {
 
 fn convert_one(root: &Path, asset: &PhotoAsset, opts: ConvertOptions) -> Outcome {
     let src = &asset.primary;
-    if !matches!(src.kind, FileKind::Png | FileKind::Tiff) {
-        return skipped(asset, "error", "not a PNG or TIFF file");
+    if !matches!(src.kind, FileKind::Png | FileKind::Tiff | FileKind::Webp | FileKind::Avif | FileKind::Svg) {
+        return skipped(asset, "error", "not a PNG, TIFF, WebP, AVIF or SVG file");
     }
     if !inside(root, &src.path) {
         return skipped(asset, "error", "the file is outside the project folder");
@@ -417,14 +432,14 @@ fn convert_one(root: &Path, asset: &PhotoAsset, opts: ConvertOptions) -> Outcome
 
 fn shrink_one(root: &Path, asset: &PhotoAsset, opts: ShrinkOptions) -> Outcome {
     let src = &asset.primary;
-    if src.kind != FileKind::Jpeg {
-        return skipped(asset, "error", "not a JPEG file");
+    if !shrinkable(src.kind) {
+        return skipped(asset, "error", "not a JPEG, PNG, TIFF, WebP or AVIF file");
     }
     if !inside(root, &src.path) {
         return skipped(asset, "error", "the file is outside the project folder");
     }
     let jpeg = JpegOptions { quality: opts.quality, max_long_edge: opts.max_long_edge, matte: [255; 3] };
-    let encoded = match reencode_as_jpeg(&src.path, FileKind::Jpeg, &jpeg) {
+    let encoded = match shrink_keeping_type(&src.path, src.kind, &jpeg) {
         Ok(e) => e,
         Err(e) => return skipped(asset, "error", e.to_string()),
     };
@@ -440,7 +455,7 @@ fn shrink_one(root: &Path, asset: &PhotoAsset, opts: ShrinkOptions) -> Outcome {
         }
         std::fs::rename(&tmp, &src.path)
             .map_err(|e| std::io::Error::new(e.kind(), format!("{e}; the new file is {}", tmp.display())))?;
-        source_file(&src.path, FileKind::Jpeg)
+        source_file(&src.path, src.kind)
     };
     match swap() {
         Ok(primary) => Outcome::Done { before: size_now, asset: PhotoAsset { primary, ..asset.clone() } },
@@ -549,16 +564,15 @@ mod tests {
         let id = id_of(&engine, &project, "big.jpg");
         let before = std::fs::metadata(shoot.join("big.jpg")).unwrap();
 
-        let cand = engine.shrink_candidates(&project).unwrap();
-        assert_eq!(cand.photo_ids, vec![id.clone()]);
-        assert_eq!(cand.samples, vec![id.clone()]);
+        let cand: Vec<String> = engine.shrink_candidates(&project).unwrap().into_iter().map(|c| c.photo_id).collect();
+        assert_eq!(cand, vec![id.clone()]);
         let opts = ShrinkOptions { quality: 70, max_long_edge: 400 };
         let preview = engine.shrink_preview(&project, &id, opts).unwrap();
         assert_eq!((preview.width, preview.height), (400, 300));
         assert!(preview.new_bytes < preview.original_bytes);
         assert_eq!(std::fs::metadata(shoot.join("big.jpg")).unwrap().len(), before.len(), "a preview writes nothing");
 
-        let r = engine.shrink_photos(&project, &cand.photo_ids, opts).unwrap();
+        let r = engine.shrink_photos(&project, &cand, opts).unwrap();
         assert_eq!((r.done, r.unchanged), (1, 0));
         let after = std::fs::metadata(shoot.join("big.jpg")).unwrap();
         assert!(after.len() < before.len());
@@ -570,8 +584,62 @@ mod tests {
 
         // Shrinking again with the same settings gains nothing: left as it is.
         let r =
-            engine.shrink_photos(&project, &cand.photo_ids, ShrinkOptions { quality: 100, max_long_edge: 0 }).unwrap();
+            engine.shrink_photos(&project, &cand, ShrinkOptions { quality: 100, max_long_edge: 0 }).unwrap();
         assert_eq!((r.done, r.unchanged), (0, 1));
+    }
+
+    #[test]
+    fn shrinking_a_png_keeps_it_a_png_with_its_transparency() {
+        let (_tmp, engine, _rec, shoot) = setup();
+        // Noise is big as a PNG: fewer pixels make it smaller.
+        let mut seed = 7u32;
+        let img = RgbaImage::from_fn(600, 400, |x, _| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            Rgba([(seed >> 16) as u8, (seed >> 8) as u8, seed as u8, if x < 100 { 0 } else { 255 }])
+        });
+        img.save(shoot.join("logo.png")).unwrap();
+        let project = engine.open_folder(&shoot, false).unwrap().id;
+        let cand = engine.shrink_candidates(&project).unwrap();
+        assert_eq!(cand.len(), 1);
+        assert_eq!(cand[0].kind, FileKind::Png);
+        let before = std::fs::metadata(shoot.join("logo.png")).unwrap().len();
+
+        let opts = ShrinkOptions { quality: 80, max_long_edge: 300 };
+        let preview = engine.shrink_preview(&project, &cand[0].photo_id, opts).unwrap();
+        assert!(preview.preview_url.contains(".png"), "{}", preview.preview_url);
+        let r = engine.shrink_photos(&project, &[cand[0].photo_id.clone()], opts).unwrap();
+        assert_eq!((r.done, r.unchanged), (1, 0));
+        assert!(!shoot.join("logo.jpg").exists());
+        let out = image::open(shoot.join("logo.png")).unwrap().into_rgba8();
+        assert_eq!(out.dimensions(), (300, 200));
+        assert_eq!(out.get_pixel(5, 5).0[3], 0, "still see-through");
+        assert!(std::fs::metadata(shoot.join("logo.png")).unwrap().len() < before);
+        assert_eq!(engine.get_project(&project).unwrap().photos[0].file_name, "logo.png");
+    }
+
+    #[test]
+    fn an_svg_can_be_converted_but_not_shrunk() {
+        let (_tmp, engine, _rec, shoot) = setup();
+        std::fs::write(
+            shoot.join("icon.svg"),
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="100" height="100" fill="#d01010"/></svg>"##,
+        )
+        .unwrap();
+        let project = engine.open_folder(&shoot, false).unwrap().id;
+        assert!(engine.shrink_candidates(&project).unwrap().is_empty());
+        let cand = engine.convert_candidates(&project).unwrap();
+        assert_eq!(cand.len(), 1);
+        assert_eq!(cand[0].kind, FileKind::Svg);
+        assert!(cand[0].transparent, "the right half is empty");
+        let r = engine
+            .convert_to_jpeg(&project, &[cand[0].photo_id.clone()], ConvertOptions { quality: 90, matte: Some([255, 255, 255]) })
+            .unwrap();
+        assert_eq!(r.done, 1, "{:?}", r.skipped.first().map(|s| &s.message));
+        let img = image::open(shoot.join("icon.jpg")).unwrap().into_rgb8();
+        assert_eq!(img.dimensions(), (200, 100));
+        let [r0, g0, _] = img.get_pixel(50, 50).0;
+        assert!(r0 > 180 && g0 < 60, "red square kept");
+        assert!(img.get_pixel(150, 50).0.iter().all(|&v| v > 240), "white where it was empty");
     }
 
     #[test]
@@ -579,7 +647,7 @@ mod tests {
         let (_tmp, engine, _rec, shoot) = setup();
         photo(&shoot, "a.jpg", 50, 50);
         let project = engine.open_folder(&shoot, false).unwrap().id;
-        let ids = engine.shrink_candidates(&project).unwrap().photo_ids;
+        let ids: Vec<String> = engine.shrink_candidates(&project).unwrap().into_iter().map(|c| c.photo_id).collect();
         let _export = crate::Counted::new(&engine.exports);
         let opts = ShrinkOptions { quality: 50, max_long_edge: 0 };
         assert!(matches!(engine.shrink_photos(&project, &ids, opts), Err(EngineError::AlreadyRunning)));

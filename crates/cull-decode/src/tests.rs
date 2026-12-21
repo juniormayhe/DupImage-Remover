@@ -816,3 +816,108 @@ fn transparent_png_shows_a_checker_not_black() {
     let corner: Vec<u8> = [(0, 0), (10, 0), (0, 10), (10, 10)].iter().map(|&(x, y)| rgb.get_pixel(x, y).0[0]).collect();
     assert_eq!(corner, vec![204, 255, 255, 204]);
 }
+
+/// A 120×80 picture: red left half, blue right half, see-through top-left corner.
+fn two_tone(dir: &TempDir, name: &str) -> PathBuf {
+    let path = dir.0.join(name);
+    image::RgbaImage::from_fn(120, 80, |x, y| {
+        if x < 20 && y < 20 {
+            image::Rgba([0, 0, 0, 0])
+        } else if x < 60 {
+            image::Rgba([220, 20, 20, 255])
+        } else {
+            image::Rgba([20, 20, 220, 255])
+        }
+    })
+    .save(&path)
+    .unwrap();
+    path
+}
+
+/// An AVIF made by macOS's sips from a PNG; `None` where sips cannot write AVIF.
+fn avif_from(png: &Path, out: &Path) -> Option<PathBuf> {
+    let ok = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", "avif"])
+        .arg(png)
+        .arg("--out")
+        .arg(out)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    (ok && out.exists()).then(|| out.to_path_buf())
+}
+
+#[test]
+fn webp_is_scanned_decoded_and_converted() {
+    let dir = TempDir::new("webp");
+    let path = two_tone(&dir, "logo.webp");
+    assert_eq!(raw::sniff(&std::fs::read(&path).unwrap()[..16]), Container::Webp);
+
+    let all = scan_folder(&dir.0, &ScanOptions::default()).unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].primary.kind, FileKind::Webp);
+
+    let preview = load_preview(&source(&path), 120).unwrap();
+    assert_eq!((preview.source_width, preview.source_height), (120, 80));
+    assert_eq!(preview.image.get_pixel(30, 40).0, [220, 20, 20]);
+    assert_eq!(preview.image.get_pixel(90, 40).0, [20, 20, 220]);
+    // The see-through corner shows the checker, not black.
+    assert_eq!(preview.image.get_pixel(0, 0).0, [204, 204, 204]);
+    assert_eq!(read_exif(&path).unwrap().width, Some(120));
+
+    assert!(transcode::has_transparency(&path, FileKind::Webp).unwrap());
+    let out = transcode::reencode_as_jpeg(&path, FileKind::Webp, &transcode::JpegOptions { quality: 90, max_long_edge: 0, matte: [255, 255, 255] })
+        .unwrap();
+    assert_eq!((out.width, out.height), (120, 80));
+    assert!(out.bytes.starts_with(&[0xFF, 0xD8, 0xFF]));
+
+    // Shrunk, it stays a WebP and keeps its see-through corner.
+    let small = transcode::shrink_keeping_type(&path, FileKind::Webp, &transcode::JpegOptions { quality: 80, max_long_edge: 60, matte: [255; 3] })
+        .unwrap();
+    assert_eq!((small.width, small.height), (60, 40));
+    assert_eq!(raw::sniff(&small.bytes[..16]), Container::Webp);
+    let back = image::load_from_memory(&small.bytes).unwrap().into_rgba8();
+    assert_eq!(back.get_pixel(1, 1).0[3], 0);
+}
+
+#[test]
+fn avif_is_scanned_decoded_and_converted() {
+    let dir = TempDir::new("avif");
+    let png = two_tone(&dir, "src.png");
+    let Some(path) = avif_from(&png, &dir.0.join("logo.avif")) else {
+        eprintln!("sips cannot write AVIF here: skipped");
+        return;
+    };
+    std::fs::remove_file(&png).unwrap();
+    assert_eq!(raw::sniff(&std::fs::read(&path).unwrap()[..16]), Container::Avif);
+
+    let all = scan_folder(&dir.0, &ScanOptions::default()).unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].primary.kind, FileKind::Avif);
+
+    let preview = load_preview(&source(&path), 120).unwrap();
+    assert_eq!((preview.source_width, preview.source_height), (120, 80));
+    // Lossy: close to red and blue.
+    let [r, _, b] = preview.image.get_pixel(30, 40).0;
+    assert!(r > 150 && b < 100, "left half should be red, got {r},{b}");
+    let [r, _, b] = preview.image.get_pixel(90, 40).0;
+    assert!(b > 150 && r < 100, "right half should be blue, got {r},{b}");
+    assert_eq!(read_exif(&path).unwrap().width, Some(120));
+
+    let out = transcode::reencode_as_jpeg(&path, FileKind::Avif, &transcode::JpegOptions { quality: 90, max_long_edge: 0, matte: [255, 255, 255] })
+        .unwrap();
+    assert_eq!((out.width, out.height), (120, 80));
+
+    // Shrunk, it stays an AVIF.
+    let small = transcode::shrink_keeping_type(&path, FileKind::Avif, &transcode::JpegOptions { quality: 60, max_long_edge: 60, matte: [255; 3] })
+        .unwrap();
+    assert_eq!((small.width, small.height), (60, 40));
+    assert_eq!(raw::sniff(&small.bytes[..16]), Container::Avif);
+    // No temporary PNG left behind.
+    let leftovers = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().starts_with(&format!("dupimg-sips-{}-", std::process::id())))
+        .count();
+    assert_eq!(leftovers, 0);
+}

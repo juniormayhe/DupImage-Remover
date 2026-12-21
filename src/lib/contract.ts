@@ -21,7 +21,7 @@
 // Shared engine types (mirror cull-types)
 // ---------------------------------------------------------------------------
 
-export type FileKind = 'jpeg' | 'png' | 'tiff' | 'heif' | 'raw'
+export type FileKind = 'jpeg' | 'png' | 'tiff' | 'heif' | 'webp' | 'avif' | 'svg' | 'raw'
 export type Verdict = 'keep' | 'maybe' | 'reject'
 export type Reason =
   | 'blurry'
@@ -252,7 +252,7 @@ export interface DeleteRejectedResult {
   project: ProjectData
 }
 
-/** A PNG/TIFF photo that can become a JPEG (`convertCandidates`). */
+/** A PNG, TIFF, WebP, AVIF or SVG photo that can become a JPEG (`convertCandidates`). */
 export interface ConvertCandidate {
   photoId: string
   relPath: string
@@ -271,12 +271,11 @@ export interface ConvertOptions {
   matte: [number, number, number] | null
 }
 
-/** JPEG photos `shrinkPhotos` can work on (a RAW's JPEG twin is not one). */
-export interface ShrinkCandidates {
-  photoIds: string[]
-  totalBytes: number
-  /** a few photos spread over the shoot, for the preview */
-  samples: string[]
+/** A JPEG, PNG, TIFF, WebP or AVIF photo `shrinkPhotos` can work on (a RAW's JPEG twin is not one). */
+export interface ShrinkCandidate {
+  photoId: string
+  kind: FileKind
+  size: number
 }
 
 export interface ShrinkOptions {
@@ -797,9 +796,9 @@ export interface CullApi {
   convertCandidates(projectId: string): Promise<ConvertCandidate[]>
   /** converts to JPEG; originals go to the Trash; emits `transcode-progress` */
   convertToJpeg(projectId: string, photoIds: string[], options: ConvertOptions): Promise<TranscodeResult>
-  shrinkCandidates(projectId: string): Promise<ShrinkCandidates>
+  shrinkCandidates(projectId: string): Promise<ShrinkCandidate[]>
   shrinkPreview(projectId: string, photoId: string, options: ShrinkOptions): Promise<ShrinkPreview>
-  /** shrinks JPEGs in place; originals go to the Trash; emits `transcode-progress` */
+  /** shrinks photos in place, each in its own type; originals go to the Trash; emits `transcode-progress` */
   shrinkPhotos(projectId: string, photoIds: string[], options: ShrinkOptions): Promise<TranscodeResult>
   /** stops a conversion or shrink after the photos being written */
   cancelTranscode(projectId: string): Promise<void>

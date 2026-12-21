@@ -29,6 +29,12 @@ pub enum FileKind {
     Png,
     Tiff,
     Heif,
+    /// WebP (decoded by the `image` crate).
+    Webp,
+    /// AVIF (decoded by macOS's `sips`; no permissive pure-Rust AV1 decoder).
+    Avif,
+    /// SVG drawing (rendered by macOS's `sips`); can only be converted to JPEG.
+    Svg,
     /// Camera RAW (CR2, CR3, NEF, ARW, RAF, DNG, ORF, RW2, PEF, SRW…).
     Raw,
 }
@@ -47,6 +53,9 @@ impl FileKind {
             "png" => Some(FileKind::Png),
             "tif" | "tiff" => Some(FileKind::Tiff),
             "heic" | "heif" | "hif" => Some(FileKind::Heif),
+            "webp" => Some(FileKind::Webp),
+            "avif" => Some(FileKind::Avif),
+            "svg" => Some(FileKind::Svg),
             e if Self::RAW_EXTENSIONS.contains(&e) => Some(FileKind::Raw),
             _ => None,
         }

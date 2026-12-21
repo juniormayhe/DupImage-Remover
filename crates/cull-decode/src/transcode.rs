@@ -45,7 +45,9 @@ const MAX_ALLOC: u64 = 2 << 30;
 pub fn has_transparency(path: &Path, kind: FileKind) -> Result<bool> {
     let run = || -> FResult<bool> {
         match kind {
-            FileKind::Png | FileKind::Tiff => {}
+            FileKind::Png | FileKind::Tiff | FileKind::Webp => {}
+            // sips gives every AVIF an alpha channel: look at the pixels.
+            FileKind::Avif | FileKind::Svg => return Ok(decode_file(path)?.to_rgba8().pixels().any(|p| p.0[3] < 255)),
             _ => return Ok(false),
         }
         let has_alpha = guard("image", || {
@@ -61,7 +63,7 @@ pub fn has_transparency(path: &Path, kind: FileKind) -> Result<bool> {
     run().map_err(|f| f.into_error(path))
 }
 
-/// Decode `path` (a JPEG, PNG or TIFF) and encode it as a JPEG with `opts`.
+/// Decode `path` (a JPEG, PNG, TIFF, WebP or AVIF) and encode it as a JPEG with `opts`.
 /// HEIF and RAW files are `Unsupported`.
 pub fn reencode_as_jpeg(path: &Path, kind: FileKind, opts: &JpegOptions) -> Result<Reencoded> {
     let run = || -> FResult<Reencoded> {
@@ -78,14 +80,16 @@ pub fn reencode_as_jpeg(path: &Path, kind: FileKind, opts: &JpegOptions) -> Resu
                 })?;
                 (img, jpeg_metadata_segments(&data))
             }
-            FileKind::Png | FileKind::Tiff => {
+            FileKind::Png | FileKind::Tiff | FileKind::Webp | FileKind::Avif | FileKind::Svg => {
                 let img = decode_file(path)?;
                 let img = flatten(img, opts.matte);
                 // A TIFF may be stored rotated: write it upright (no EXIF follows).
                 let orientation = read_exif(path).map(|e| e.orientation).unwrap_or(1);
                 (pixels::orient(img, orientation), Vec::new())
             }
-            FileKind::Heif | FileKind::Raw => return Err(Fault::Unsupported("only JPEG, PNG and TIFF files".into())),
+            FileKind::Heif | FileKind::Raw => {
+                return Err(Fault::Unsupported("only JPEG, PNG, TIFF, WebP and AVIF files".into()))
+            }
         };
         let (source_width, source_height) = img.dimensions();
         let img = shrink(&img, opts.max_long_edge);
@@ -96,14 +100,76 @@ pub fn reencode_as_jpeg(path: &Path, kind: FileKind, opts: &JpegOptions) -> Resu
     run().map_err(|f| f.into_error(path))
 }
 
+/// Shrink a JPEG, PNG, TIFF, WebP or AVIF and save it in its own type: the
+/// pixels upright (no EXIF follows, except in a JPEG), transparency kept.
+/// `quality` applies to JPEG and AVIF; WebP is written lossless.
+pub fn shrink_keeping_type(path: &Path, kind: FileKind, opts: &JpegOptions) -> Result<Reencoded> {
+    if kind == FileKind::Jpeg {
+        return reencode_as_jpeg(path, kind, opts);
+    }
+    let run = || -> FResult<Reencoded> {
+        if !matches!(kind, FileKind::Png | FileKind::Tiff | FileKind::Webp | FileKind::Avif) {
+            return Err(Fault::Unsupported("only JPEG, PNG, TIFF, WebP and AVIF files can be shrunk".into()));
+        }
+        let mut img = decode_file(path)?;
+        let orientation = read_exif(path).map(|e| e.orientation).unwrap_or(1);
+        if let Some(o) = image::metadata::Orientation::from_exif(orientation) {
+            img.apply_orientation(o);
+        }
+        let (source_width, source_height) = (img.width(), img.height());
+        if opts.max_long_edge > 0 && source_width.max(source_height) > opts.max_long_edge {
+            let (nw, nh) = pixels::fit_long_edge(source_width, source_height, opts.max_long_edge);
+            img = img.resize_exact(nw, nh, image::imageops::FilterType::Lanczos3);
+        }
+        let (width, height) = (img.width(), img.height());
+        let bytes = encode_as(&img, kind, opts.quality)?;
+        Ok(Reencoded { bytes, width, height, source_width, source_height })
+    };
+    run().map_err(|f| f.into_error(path))
+}
+
+/// `img` written as a PNG, TIFF, WebP (lossless) or AVIF (through `sips`).
+fn encode_as(img: &DynamicImage, kind: FileKind, quality: u8) -> FResult<Vec<u8>> {
+    let mut out = Vec::new();
+    match kind {
+        FileKind::Png => img
+            .write_with_encoder(image::codecs::png::PngEncoder::new_with_quality(
+                &mut out,
+                image::codecs::png::CompressionType::Best,
+                image::codecs::png::FilterType::Adaptive,
+            ))
+            .map_err(image_err)?,
+        FileKind::Tiff => img
+            .write_with_encoder(image::codecs::tiff::TiffEncoder::new(std::io::Cursor::new(&mut out)))
+            .map_err(image_err)?,
+        FileKind::Webp => {
+            // The WebP encoder takes 8-bit RGB(A) only.
+            let img = if img.color().has_alpha() { DynamicImage::ImageRgba8(img.to_rgba8()) } else { DynamicImage::ImageRgb8(img.to_rgb8()) };
+            img.write_with_encoder(image::codecs::webp::WebPEncoder::new_lossless(&mut out)).map_err(image_err)?
+        }
+        FileKind::Avif => {
+            let png = crate::SipsTemp::new();
+            let avif = crate::SipsTemp::with_extension("avif");
+            encode_as(img, FileKind::Png, quality).and_then(|b| std::fs::write(&png.0, b).map_err(Fault::Io))?;
+            let done = std::process::Command::new("/usr/bin/sips")
+                .args(["-s", "format", "avif", "-s", "formatOptions", &quality.clamp(1, 100).to_string()])
+                .arg(&png.0)
+                .arg("--out")
+                .arg(&avif.0)
+                .output()
+                .map_err(|e| Fault::Unsupported(format!("AVIF needs macOS's sips: {e}")))?;
+            if !done.status.success() {
+                return Err(Fault::Unsupported("macOS could not write this AVIF file".into()));
+            }
+            out = std::fs::read(&avif.0)?;
+        }
+        _ => return Err(Fault::Unsupported("cannot write this file type".into())),
+    }
+    Ok(out)
+}
+
 fn decode_file(path: &Path) -> FResult<DynamicImage> {
-    guard("image", || {
-        let mut reader = image::ImageReader::open(path)?.with_guessed_format()?;
-        let mut limits = image::Limits::default();
-        limits.max_alloc = Some(MAX_ALLOC);
-        reader.limits(limits);
-        reader.decode().map_err(image_err)
-    })
+    crate::open_image(path, MAX_ALLOC)
 }
 
 fn image_err(e: image::ImageError) -> Fault {

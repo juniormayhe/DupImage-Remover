@@ -35,6 +35,10 @@ pub(crate) enum Container {
     Raf,
     Jpeg,
     Png,
+    /// RIFF/WEBP.
+    Webp,
+    /// AVIF (ISOBMFF brand `avif` / `avis`).
+    Avif,
     Unknown,
 }
 
@@ -48,6 +52,9 @@ pub(crate) fn sniff(head: &[u8]) -> Container {
     if head.starts_with(b"FUJIFILMCCD-RAW") {
         return Container::Raf;
     }
+    if head.starts_with(b"RIFF") && head.get(8..12) == Some(b"WEBP") {
+        return Container::Webp;
+    }
     if crate::tiff::sniff(head).is_some() {
         return Container::Tiff;
     }
@@ -55,6 +62,9 @@ pub(crate) fn sniff(head: &[u8]) -> Container {
         let brand = head.get(8..12).unwrap_or_default();
         if brand == b"crx " {
             return Container::Cr3;
+        }
+        if brand == b"avif" || brand == b"avis" {
+            return Container::Avif;
         }
         return Container::Heif;
     }
@@ -173,7 +183,7 @@ pub(crate) fn probe(src: &mut dyn ByteSource, allow_scan: bool) -> FResult<RawPr
         Container::Heif => {
             return Err(Fault::Unsupported("HEIF/HEVC images are not supported".into()));
         }
-        Container::Png | Container::Unknown => {}
+        Container::Png | Container::Webp | Container::Avif | Container::Unknown => {}
     }
     for n in &probe.meta.note_previews {
         cands.push(Candidate {

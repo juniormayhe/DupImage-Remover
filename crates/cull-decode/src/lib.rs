@@ -254,9 +254,13 @@ enum Handling {
 }
 
 fn handling(head: &[u8], kind: Option<FileKind>) -> Handling {
+    // SVG is text: no magic bytes to check.
+    if kind == Some(FileKind::Svg) {
+        return Handling::Image;
+    }
     match raw::sniff(head) {
         Container::Jpeg => Handling::Jpeg,
-        Container::Png => Handling::Image,
+        Container::Png | Container::Webp | Container::Avif => Handling::Image,
         Container::Heif => Handling::Heif,
         // A `.tif` is an image; a TIFF-based RAW (or a DNG renamed) is not.
         Container::Tiff if kind == Some(FileKind::Tiff) => Handling::Image,
@@ -277,7 +281,7 @@ fn read_exif_inner(path: &Path) -> FResult<ExifInfo> {
             let h = jpeg::read_header(&mut src, 0, len)?;
             Ok(jpeg_meta(&mut src, &h).finish(false))
         }
-        Handling::Image => Ok(image_meta(&mut src, &head)?.finish(false)),
+        Handling::Image => Ok(image_meta(path, &mut src, &head)?.finish(false)),
         Handling::Heif => Ok(heif_meta(path).finish(false)),
         Handling::Raw => match raw::probe(&mut src, false) {
             Ok(p) => Ok(p.meta.finish(true)),
@@ -306,8 +310,16 @@ fn jpeg_meta(src: &mut dyn ByteSource, h: &jpeg::JpegHeader) -> MetaBuilder {
 }
 
 /// Metadata of a PNG (IHDR + eXIf) or plain TIFF (IFD0 + EXIF).
-fn image_meta(src: &mut dyn ByteSource, head: &[u8]) -> FResult<MetaBuilder> {
+fn image_meta(path: &Path, src: &mut dyn ByteSource, head: &[u8]) -> FResult<MetaBuilder> {
     let mut m = MetaBuilder::default();
+    if is_svg(path) || matches!(raw::sniff(head), Container::Webp | Container::Avif) {
+        // EXIF inside the RIFF / ISOBMFF container; the size from the header.
+        let mut m = if is_svg(path) { MetaBuilder::default() } else { heif_meta(path) };
+        if let Ok((w, h)) = image_dimensions(path, head) {
+            m.image_dims = Some((w, h));
+        }
+        return Ok(m);
+    }
     if raw::sniff(head) == Container::Png {
         let mut pos = 8u64;
         for _ in 0..4096 {
@@ -455,16 +467,89 @@ fn heif_unsupported() -> Fault {
 
 /// Full-resolution pixels (orientation not applied) and metadata of a PNG/TIFF.
 fn decode_image_file(path: &Path, src: &mut FileSource, head: &[u8]) -> FResult<(RgbImage, ExifInfo)> {
-    let exif = image_meta(src, head)?.finish(false);
-    let img = guard("image", || {
-        let mut reader = image::ImageReader::open(path)?.with_guessed_format()?;
-        let mut limits = image::Limits::default();
-        limits.max_alloc = Some(1 << 30);
-        reader.limits(limits);
-        let img = reader.decode().map_err(image_err)?;
-        Ok(if img.color().has_alpha() { over_checker(&img.into_rgba8()) } else { img.into_rgb8() })
-    })?;
+    let exif = image_meta(path, src, head)?.finish(false);
+    let img = open_image(path, 1 << 30)?;
+    let img = if img.color().has_alpha() { over_checker(&img.into_rgba8()) } else { img.into_rgb8() };
     Ok((img, exif))
+}
+
+/// Pixels of a PNG, TIFF, WebP, AVIF or SVG file. AVIF and SVG go through
+/// macOS's `sips` (built in; AVIF since macOS 13) into a temporary PNG.
+pub(crate) fn open_image(path: &Path, max_alloc: u64) -> FResult<image::DynamicImage> {
+    let decode = |p: &Path| {
+        guard("image", || {
+            let mut reader = image::ImageReader::open(p)?.with_guessed_format()?;
+            let mut limits = image::Limits::default();
+            limits.max_alloc = Some(max_alloc);
+            reader.limits(limits);
+            reader.decode().map_err(image_err)
+        })
+    };
+    if !needs_sips(path) {
+        return decode(path);
+    }
+    let tmp = SipsTemp::new();
+    let out = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", "png"])
+        .arg(path)
+        .arg("--out")
+        .arg(&tmp.0)
+        .output()
+        .map_err(|e| Fault::Unsupported(format!("AVIF and SVG need macOS's sips: {e}")))?;
+    if !out.status.success() || !tmp.0.exists() {
+        return Err(Fault::Unsupported("macOS could not read this file".into()));
+    }
+    decode(&tmp.0)
+}
+
+/// Files only macOS's `sips` reads here: AVIF and SVG.
+pub(crate) fn needs_sips(path: &Path) -> bool {
+    if is_svg(path) {
+        return true;
+    }
+    let mut head = [0u8; 16];
+    std::fs::File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head)).is_ok()
+        && raw::sniff(&head) == Container::Avif
+}
+
+fn is_svg(path: &Path) -> bool {
+    kind_of(path) == Some(FileKind::Svg)
+}
+
+/// Width and height from the file header, without decoding the pixels.
+fn image_dimensions(path: &Path, head: &[u8]) -> FResult<(u32, u32)> {
+    if raw::sniff(head) == Container::Avif || is_svg(path) {
+        let out = std::process::Command::new("/usr/bin/sips")
+            .args(["-g", "pixelWidth", "-g", "pixelHeight"])
+            .arg(path)
+            .output()
+            .map_err(Fault::Io)?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let value = |key: &str| text.lines().find_map(|l| l.trim().strip_prefix(key)?.trim().parse::<u32>().ok());
+        return value("pixelWidth:").zip(value("pixelHeight:")).ok_or_else(|| Fault::corrupt("no image size"));
+    }
+    guard("image", || image::ImageReader::open(path)?.with_guessed_format()?.into_dimensions().map_err(image_err))
+}
+
+/// A temporary file for `sips`, removed when dropped.
+pub(crate) struct SipsTemp(pub(crate) std::path::PathBuf);
+
+impl SipsTemp {
+    pub(crate) fn new() -> SipsTemp {
+        SipsTemp::with_extension("png")
+    }
+
+    pub(crate) fn with_extension(ext: &str) -> SipsTemp {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        SipsTemp(std::env::temp_dir().join(format!("dupimg-sips-{}-{n}.{ext}", std::process::id())))
+    }
+}
+
+impl Drop for SipsTemp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
 
 /// Light gray and white squares under the see-through pixels (the loupe shows

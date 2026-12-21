@@ -1,21 +1,30 @@
 import { Button, Modal, ModalBody, ModalContent, Slider, Spinner } from '@heroui/react'
-import { Minimize2 } from 'lucide-react'
+import { ChevronLeft, Minimize2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { api, toCullError } from '@/lib/api'
-import type { ShrinkCandidates, ShrinkOptions, ShrinkPreview } from '@/lib/contract'
+import type { FileKind, ShrinkCandidate, ShrinkOptions, ShrinkPreview } from '@/lib/contract'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { useReviewStore } from '@/store/review-store'
 import { TranscodeReport, TranscodeRunning } from './TranscodeProgress'
+import { matchesKind, TypeStep, useSelectedIds, type KindChoice } from './TypeStep'
 import { useTranscodeRun } from './useTranscodeRun'
 
 /** Longest-side steps of the size slider; 0 keeps the size. */
 export const SIZE_STEPS = [0, 1600, 2048, 3000, 4000, 6000] as const
 const DEFAULT_QUALITY = 80
 const DEFAULT_SIZE_STEP = 3
+const SHRINK_KINDS: FileKind[] = ['jpeg', 'png', 'tiff', 'webp', 'avif']
+
+/** Up to six photos spread over the list, for the preview. */
+export function spreadSamples(ids: string[], max = 6): string[] {
+  const n = ids.length
+  const k = Math.min(max, n)
+  return Array.from({ length: k }, (_, i) => ids[Math.floor((i * n) / k)])
+}
 
 export function ShrinkDialog() {
   const open = useAppStore((s) => s.dialog === 'shrink')
@@ -52,7 +61,11 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
   const t = useT()
   const projectId = useReviewStore((s) => s.projectId)
   const photos = useReviewStore((s) => s.photos)
-  const [cands, setCands] = useState<ShrinkCandidates | null>(null)
+  const [all, setAll] = useState<ShrinkCandidate[] | null>(null)
+  // Photos selected in the grid: only those. Otherwise first pick the file types.
+  const selected = useSelectedIds()
+  const [choice, setChoice] = useState<KindChoice>('all')
+  const [stage, setStage] = useState<'types' | 'settings'>(selected ? 'settings' : 'types')
   const [sample, setSample] = useState(0)
   const [quality, setQuality] = useState(DEFAULT_QUALITY)
   const [step, setStep] = useState(DEFAULT_SIZE_STEP)
@@ -67,15 +80,24 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
     let live = true
     api()
       .shrinkCandidates(projectId)
-      .then((c) => live && setCands(c))
+      .then((c) => live && setAll(c))
       .catch((e) => {
-        if (live) setCands({ photoIds: [], totalBytes: 0, samples: [] })
+        if (live) setAll([])
         console.warn(toCullError(e).message)
       })
     return () => {
       live = false
     }
   }, [projectId])
+
+  // The photos this run is about: the selected ones, or the types picked.
+  const cands = useMemo(() => {
+    if (!all) return null
+    const pool = all.filter((c) => (selected ? selected.has(c.photoId) : matchesKind(choice, c.kind)))
+    const photoIds = pool.map((c) => c.photoId)
+    return { photoIds, totalBytes: pool.reduce((s, c) => s + c.size, 0), samples: spreadSamples(photoIds) }
+  }, [all, selected, choice])
+  useEffect(() => setSample(0), [cands?.samples.length])
 
   useEffect(() => {
     const id = setTimeout(() => setSettled({ quality, maxLongEdge: SIZE_STEPS[step] }), 250)
@@ -139,14 +161,35 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
         <Minimize2 className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[18px] font-semibold">{cands && cands.photoIds.length === 0 ? t('space.shrinkNone') : t('space.shrinkTitle')}</p>
+        <p className="text-[18px] font-semibold">
+          {cands && cands.photoIds.length === 0 ? t(selected ? 'space.shrinkNoneSelected' : 'space.shrinkNone') : t('space.shrinkTitle')}
+        </p>
         {cands && cands.photoIds.length === 0 && <p className="mt-1 text-[13px] text-default-500">{t('space.shrinkNoneBody')}</p>}
+        {selected && cands && cands.photoIds.length > 0 && (
+          <p className="mt-1 text-[13px] text-[#b9aefc]">{t('space.selectedOnly', { count: selected.size })}</p>
+        )}
       </div>
       {cands && cands.samples.length > 0 && (
         <span className="pt-1 text-[12px] text-default-500 tabular">{t('space.sample', { n: sample + 1, count: cands.samples.length })}</span>
       )}
     </div>
   )
+
+  if (stage === 'types' && all && all.length > 0)
+    return (
+      <ModalBody className="gap-0 p-7">
+        <TypeStep
+          icon={<Minimize2 className="size-5" aria-hidden />}
+          title={t('space.shrinkTypesTitle')}
+          kinds={SHRINK_KINDS}
+          items={all}
+          choice={choice}
+          onChoice={setChoice}
+          onContinue={() => setStage('settings')}
+          onCancel={onClose}
+        />
+      </ModalBody>
+    )
 
   if (!cands)
     return (
@@ -209,7 +252,7 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
       <div className="mt-5 grid grid-cols-2 gap-x-8 gap-y-1">
         <Slider
           size="sm"
-          label={t('space.quality')}
+          label={t('space.qualityShrink')}
           minValue={40}
           maxValue={100}
           step={1}
@@ -233,6 +276,7 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
         <p className="text-[12px] text-default-500">{t('space.keepsShape')}</p>
       </div>
 
+      {!selected && (
       <div className="mt-5 flex flex-wrap items-center gap-3 text-[13px]">
         <span className="text-default-500">{t('space.applyTo')}</span>
         <SegmentedControl
@@ -246,6 +290,7 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
           ]}
         />
       </div>
+      )}
 
       <div className="mt-4 rounded-xl bg-success/10 px-4 py-3 text-[13px] text-success">
         {bytesAfter === null ? (
@@ -264,6 +309,11 @@ function ShrinkContent({ runner, onClose }: { runner: ReturnType<typeof useTrans
       <p className="mt-3 text-[12px] text-default-500">{t('space.trashNote')}</p>
 
       <div className="mt-6 flex justify-end gap-2">
+        {!selected && (
+          <Button variant="light" radius="full" className="mr-auto" startContent={<ChevronLeft className="size-4" />} onPress={() => setStage('types')}>
+            {t('space.back')}
+          </Button>
+        )}
         <Button variant="light" radius="full" onPress={onClose}>
           {t('space.cancel')}
         </Button>
