@@ -252,6 +252,7 @@ export const pl: Catalogue<typeof fr> = {
     undone: 'Zmiana cofnięta',
     choose: 'Wybierz',
     chooseHint: 'Zachowaj to zdjęcie i odrzuć pozostałe wybrane zdjęcia z serii',
+    keepInstead: 'Zachowaj to zamiast tamtego',
     chosen: 'Wybrano {name}',
     othersRejected: {
       one: 'Odrzucono {name}',

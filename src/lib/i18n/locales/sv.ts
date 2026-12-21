@@ -237,6 +237,7 @@ export const sv: Catalogue<typeof fr> = {
     undone: 'Ändringen ångrades',
     choose: 'Välj',
     chooseHint: 'Behåll den här och avvisa de andra valda bilderna i bildserien',
+    keepInstead: 'Behåll den här i stället',
     chosen: '{name} vald',
     othersRejected: { one: '{name} avvisad', other: '{count} andra avvisade' },
     failed: 'Det gick inte att spara markeringen. Försök igen.',

@@ -237,6 +237,7 @@ export const de: Catalogue<typeof fr> = {
     undone: 'Änderung rückgängig gemacht',
     choose: 'Wählen',
     chooseHint: 'Dieses behalten und die anderen ausgewählten Fotos der Serie aussortieren',
+    keepInstead: 'Stattdessen dieses behalten',
     chosen: '{name} gewählt',
     othersRejected: { one: '{name} aussortiert', other: '{count} weitere aussortiert' },
     failed: 'Die Markierung konnte nicht gespeichert werden. Bitte erneut versuchen.',

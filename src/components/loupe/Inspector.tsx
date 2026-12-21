@@ -1,6 +1,6 @@
 import { Button, Tooltip } from '@heroui/react'
 import { useReducedMotion } from 'framer-motion'
-import { Award, CircleCheck, Columns2, Info, Loader } from 'lucide-react'
+import { Award, CircleCheck, Columns2, Crown, Info, Loader } from 'lucide-react'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { DecisionDot, DECISION_ICON, DECISION_TEXT } from '@/components/ui/Decision'
 import { ReasonIcon } from '@/components/ui/ReasonIcon'
@@ -12,6 +12,7 @@ import { effectiveSort, groupOrder } from '@/lib/review/view'
 import { useReviewStore } from '@/store/review-store'
 import { useWorkspaceStore } from '@/store/workspace-store'
 import { CloseUps } from './CloseUps'
+import { PhotoContextMenu } from './PhotoContextMenu'
 
 function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
@@ -245,6 +246,7 @@ function GroupStrip({ ids, best, current }: { ids: string[]; best: string; curre
 function GroupRow({ frames, best, current }: { frames: { id: string; n: number }[]; best: string; current: string }) {
   const t = useT()
   const photos = useReviewStore((s) => s.photos)
+  const projectId = useReviewStore((s) => s.projectId)
   const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
   const key = frames.map((f) => f.id).join('\n')
@@ -260,30 +262,53 @@ function GroupRow({ frames, best, current }: { frames: { id: string; n: number }
       {frames.map(({ id, n }) => {
         const p = photos[id]
         if (!p) return null
+        // Not the kept one: a crown on hover (and in the right-click menu)
+        // keeps it and rejects the selected frames of the burst, one undo.
+        const swap = p.decision !== 'selected'
+        const keepInstead = () => void useReviewStore.getState().choose({ id, advance: false })
         return (
-          <button
+          <PhotoContextMenu
             key={id}
-            type="button"
-            data-frame={id}
-            onClick={() => useReviewStore.getState().focus(id)}
-            aria-label={`${p.fileName}, ${t(`verdict.${p.decision}`)}${id === best ? `, ${t('compare.best')}` : ''}`}
-            aria-current={id === current}
-            className={cn(
-              'focus-ring photo-well relative h-12 w-[68px] shrink-0 overflow-hidden rounded-md transition-opacity',
-              id === current ? 'ring-2 ring-[#5840f0] dark:ring-[#a599f5]' : 'opacity-70 hover:opacity-100',
-            )}
+            projectId={projectId}
+            photoId={id}
+            extra={swap ? [{ key: 'keep-instead', icon: <Crown className="size-4" />, label: t('marks.keepInstead'), onSelect: keepInstead }] : []}
           >
-            {p.thumbUrl && <img src={p.thumbUrl} alt="" className={cn('h-full w-full object-cover', p.decision === 'rejected' && 'opacity-50')} draggable={false} />}
-            <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[9px] font-semibold text-white tabular">{n}</span>
-            {id === best && (
-              <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-[#5840f0] text-white">
-                <Award className="size-2.5" aria-hidden />
-              </span>
-            )}
-            <span className="absolute bottom-1 left-1 flex rounded-full bg-black/55 p-[3px]">
-              <DecisionDot decision={p.decision} user={p.mark.flag !== 'none'} pending={p.status !== 'analyzed'} size={6} />
-            </span>
-          </button>
+            <div className="group/frame relative shrink-0">
+              <button
+                type="button"
+                data-frame={id}
+                onClick={() => useReviewStore.getState().focus(id)}
+                aria-label={`${p.fileName}, ${t(`verdict.${p.decision}`)}${id === best ? `, ${t('compare.best')}` : ''}`}
+                aria-current={id === current}
+                className={cn(
+                  'focus-ring photo-well relative h-12 w-[68px] shrink-0 overflow-hidden rounded-md transition-opacity',
+                  id === current ? 'ring-2 ring-[#5840f0] dark:ring-[#a599f5]' : 'opacity-70 group-hover/frame:opacity-100',
+                )}
+              >
+                {p.thumbUrl && <img src={p.thumbUrl} alt="" className={cn('h-full w-full object-cover', p.decision === 'rejected' && 'opacity-50')} draggable={false} />}
+                <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[9px] font-semibold text-white tabular">{n}</span>
+                {id === best && (
+                  <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-[#5840f0] text-white">
+                    <Award className="size-2.5" aria-hidden />
+                  </span>
+                )}
+                <span className="absolute bottom-1 left-1 flex rounded-full bg-black/55 p-[3px]">
+                  <DecisionDot decision={p.decision} user={p.mark.flag !== 'none'} pending={p.status !== 'analyzed'} size={6} />
+                </span>
+              </button>
+              {swap && (
+                <button
+                  type="button"
+                  onClick={keepInstead}
+                  title={t('marks.keepInstead')}
+                  aria-label={`${t('marks.keepInstead')}: ${p.fileName}`}
+                  className="focus-ring absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full bg-[#5840f0] text-white opacity-0 shadow transition-opacity hover:bg-[#6d58ff] focus-visible:opacity-100 group-hover/frame:opacity-100"
+                >
+                  <Crown className="size-3" aria-hidden />
+                </button>
+              )}
+            </div>
+          </PhotoContextMenu>
         )
       })}
     </div>

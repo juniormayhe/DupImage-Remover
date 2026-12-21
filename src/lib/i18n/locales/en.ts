@@ -237,6 +237,7 @@ export const en: Catalogue<typeof fr> = {
     undone: 'Change undone',
     choose: 'Choose',
     chooseHint: 'Keep this one and reject the other selected photos of the burst',
+    keepInstead: 'Keep this one instead',
     chosen: '{name} chosen',
     othersRejected: { one: '{name} rejected', other: '{count} others rejected' },
     failed: 'Could not save the mark. Please try again.',

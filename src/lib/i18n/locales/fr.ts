@@ -235,6 +235,7 @@ export const fr = {
     undone: 'Modification annulée',
     choose: 'Choisir',
     chooseHint: 'Garder celle-ci et rejeter les autres photos sélectionnées de la rafale',
+    keepInstead: 'Garder celle-ci à la place',
     chosen: '{name} choisie',
     othersRejected: { one: '{name} rejetée', other: '{count} autres rejetées' },
     failed: 'Impossible d’enregistrer le marquage. Réessayez.',

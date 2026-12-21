@@ -237,6 +237,7 @@ export const nl: Catalogue<typeof fr> = {
     undone: 'Wijziging ongedaan gemaakt',
     choose: 'Kiezen',
     chooseHint: 'Deze behouden en de andere geselecteerde foto’s van de reeks afwijzen',
+    keepInstead: 'Deze in plaats daarvan houden',
     chosen: '{name} gekozen',
     othersRejected: { one: '{name} afgewezen', other: '{count} andere afgewezen' },
     failed: 'De markering kon niet worden opgeslagen. Probeer het opnieuw.',

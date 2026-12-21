@@ -237,6 +237,7 @@ export const pt: Catalogue<typeof fr> = {
     undone: 'Alteração desfeita',
     choose: 'Escolher',
     chooseHint: 'Manter esta e rejeitar as outras fotos selecionadas da rajada',
+    keepInstead: 'Manter esta no lugar',
     chosen: '{name} escolhida',
     othersRejected: { one: '{name} rejeitada', other: 'Outras {count} rejeitadas' },
     failed: 'Não foi possível salvar a marcação. Tente novamente.',

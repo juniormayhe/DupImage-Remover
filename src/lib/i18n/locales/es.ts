@@ -237,6 +237,7 @@ export const es: Catalogue<typeof fr> = {
     undone: 'Cambio deshecho',
     choose: 'Elegir',
     chooseHint: 'Conservar esta y descartar las demás fotos seleccionadas de la ráfaga',
+    keepInstead: 'Conservar esta en su lugar',
     chosen: '{name} elegida',
     othersRejected: { one: '{name} descartada', other: 'Otras {count} descartadas' },
     failed: 'No se pudo guardar la marca. Inténtalo de nuevo.',

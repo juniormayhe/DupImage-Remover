@@ -237,6 +237,7 @@ export const it: Catalogue<typeof fr> = {
     undone: 'Modifica annullata',
     choose: 'Scegli',
     chooseHint: 'Tenere questa e scartare le altre foto selezionate della raffica',
+    keepInstead: 'Tieni questa invece',
     chosen: '{name} scelta',
     othersRejected: { one: '{name} scartata', other: 'Altre {count} scartate' },
     failed: 'Impossibile salvare la marcatura. Riprova.',
