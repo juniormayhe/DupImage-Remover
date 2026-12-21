@@ -9,6 +9,7 @@ function project(id: string, name: string, lastOpenedAt: number, rootPath = `/Ph
     rootPath,
     photoCount: 100,
     rawCount: 100,
+    totalBytes: 0,
     createdAt: 0,
     lastOpenedAt,
     analyzedAt: null,

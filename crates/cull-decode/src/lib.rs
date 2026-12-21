@@ -26,6 +26,7 @@ mod raw;
 mod scan;
 mod source;
 mod tiff;
+pub mod transcode;
 
 use crate::exif::MetaBuilder;
 use fault::{guard, FResult, Fault};
@@ -92,6 +93,12 @@ impl Default for ScanOptions {
 /// `IMG_1.xmp` and `IMG_1.CR3.xmp` sidecars are recognised.
 pub fn scan_folder(root: &Path, opts: &ScanOptions) -> Result<Vec<PhotoAsset>> {
     scan::scan_folder(root, opts)
+}
+
+/// Identifier of a photo from its path relative to the project root (the
+/// one [`scan_folder`] gives it).
+pub fn asset_id(rel_path: &str) -> String {
+    scan::asset_id(rel_path)
 }
 
 /// Read EXIF metadata from any supported file (JPEG, TIFF, TIFF-based RAWs,

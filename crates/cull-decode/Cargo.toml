@@ -33,3 +33,5 @@ jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 [dev-dependencies]
 # MIT OR Apache-2.0 — throughput section of examples/bench_decode.rs.
 rayon.workspace = true
+# Already used by cull-engine's tests (same version).
+tempfile = "3"

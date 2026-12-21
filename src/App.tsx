@@ -3,6 +3,8 @@ import { useEffect } from 'react'
 import { AnalysisScreen } from './components/analysis/AnalysisScreen'
 import { BootScreen } from './components/boot/BootScreen'
 import { ExportDialog } from './components/export/ExportDialog'
+import { ConvertDialog } from './components/space/ConvertDialog'
+import { ShrinkDialog } from './components/space/ShrinkDialog'
 import { HomeScreen } from './components/home/HomeScreen'
 import { Onboarding } from './components/onboarding/Onboarding'
 import { OpenErrorDialog } from './components/home/OpenErrorDialog'
@@ -10,7 +12,6 @@ import { PreAnalysisDialog } from './components/criteria/PreAnalysisDialog'
 import { ShortcutsDialog } from './components/review/ShortcutsDialog'
 import { Workspace } from './components/review/Workspace'
 import { SettingsDialog } from './components/settings/SettingsDialog'
-import { PlusDialog } from './components/plus/PlusDialog'
 import { UpdateDialog } from '@/components/update/UpdateDialog'
 import { useApplyTheme } from './hooks/use-theme'
 import { api } from './lib/api'
@@ -67,8 +68,9 @@ export function App() {
       <PreAnalysisDialog />
       <SettingsDialog />
       <ExportDialog />
+      <ConvertDialog />
+      <ShrinkDialog />
       <ShortcutsDialog />
-      <PlusDialog />
       <UpdateDialog />
     </div>
   )

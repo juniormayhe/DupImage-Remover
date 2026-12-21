@@ -1,15 +1,14 @@
 import { Button, Modal, ModalBody, ModalContent } from '@heroui/react'
 import { Toggle } from '@/components/ui/Toggle'
-import { Database, ExternalLink, FolderSearch, Github, Info, PlayCircle, RotateCcw, ScanEye, ShieldCheck, SlidersHorizontal, Sparkles, Volume2, type LucideIcon } from 'lucide-react'
+import { Database, ExternalLink, FolderSearch, Github, Info, PlayCircle, RotateCcw, ScanEye, ShieldCheck, SlidersHorizontal, Volume2, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { SensitivityPicker } from '@/components/analysis/SensitivityPicker'
 import { CriteriaList } from '@/components/criteria/CriteriaList'
-import { PlusSettings } from '@/components/plus/PlusSettings'
 import { PrivacySettings } from '@/components/privacy/PrivacySettings'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SettingRow as Row } from '@/components/ui/SettingRow'
 import { PrecisionChoice } from '@/components/precision/PrecisionChoice'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { UpdateSettings } from '@/components/update/UpdateSettings'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -29,7 +28,6 @@ import { usePrefsStore } from '@/store/prefs-store'
 const NAV: { tab: SettingsTab; icon: LucideIcon }[] = [
   { tab: 'general', icon: SlidersHorizontal },
   { tab: 'analysis', icon: ScanEye },
-  { tab: 'plus', icon: Sparkles },
   { tab: 'privacy', icon: ShieldCheck },
   { tab: 'cache', icon: Database },
   { tab: 'about', icon: Info },
@@ -45,7 +43,6 @@ export function SettingsDialog() {
         <ModalBody className="flex-row gap-0 overflow-hidden p-0">
           <SettingsNav current={tab} />
           <div className="min-w-0 flex-1 overflow-y-auto px-8 py-7">
-            {tab === 'plus' && <PlusSettings />}
             {tab === 'general' && <GeneralPanel />}
             {tab === 'analysis' && <AnalysisPanel />}
             {tab === 'privacy' && <PrivacySettings />}
@@ -220,7 +217,7 @@ function AboutPanel() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <InstantLogo size="md" />
+        <AppLogo size="md" />
         <Button size="sm" variant="light" radius="lg" endContent={<ExternalLink className="size-3.5" />} onPress={() => void api().openExternal(PELLI_URL)}>
           {t('settings.about.website')}
         </Button>

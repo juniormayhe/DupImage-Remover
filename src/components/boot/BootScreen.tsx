@@ -1,7 +1,7 @@
 import { Button, Spinner } from '@heroui/react'
 import { TriangleAlert } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 
@@ -12,7 +12,7 @@ export function BootScreen() {
   const error = useAppStore((s) => s.bootError)
   return (
     <div className="flex h-full flex-col items-center justify-center gap-8 bg-background text-foreground">
-      <InstantLogo size="lg" className="animate-fade-in" />
+      <AppLogo size="lg" className="animate-fade-in" />
       {phase === 'error' ? (
         <EmptyState
           icon={TriangleAlert}

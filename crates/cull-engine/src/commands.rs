@@ -184,6 +184,34 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             host.allow_directory(Path::new(&summary.root_path));
             ok(summary)
         }
+        "delete_rejected" => {
+            ok(engine.delete_rejected(&arg::<String>(args, "projectId")?, &arg::<Vec<String>>(args, "photoIds")?)?)
+        }
+        "convert_candidates" => ok(engine.convert_candidates(&arg::<String>(args, "projectId")?)?),
+        "convert_to_jpeg" => ok(engine.convert_to_jpeg(
+            &arg::<String>(args, "projectId")?,
+            &arg::<Vec<String>>(args, "photoIds")?,
+            arg(args, "options")?,
+        )?),
+        "shrink_candidates" => ok(engine.shrink_candidates(&arg::<String>(args, "projectId")?)?),
+        "shrink_preview" => ok(engine.shrink_preview(
+            &arg::<String>(args, "projectId")?,
+            &arg::<String>(args, "photoId")?,
+            arg(args, "options")?,
+        )?),
+        "shrink_photos" => ok(engine.shrink_photos(
+            &arg::<String>(args, "projectId")?,
+            &arg::<Vec<String>>(args, "photoIds")?,
+            arg(args, "options")?,
+        )?),
+        "cancel_transcode" => {
+            engine.cancel_transcode(&arg::<String>(args, "projectId")?);
+            ok(())
+        }
+        "rescan_project" => {
+            engine.rescan_project(&arg::<String>(args, "projectId")?)?;
+            ok(())
+        }
         "remove_project" => {
             engine.remove_project(&arg::<String>(args, "projectId")?)?;
             Ok(Value::Null)

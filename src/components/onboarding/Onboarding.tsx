@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Laptop, VolumeX, WifiOff, Zap, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Backdrop } from '@/components/ui/Backdrop'
-import { InstantLogo } from '@/components/ui/Logo'
+import { AppLogo } from '@/components/ui/Logo'
 import { WindowBar } from '@/components/ui/WindowBar'
 import { cn } from '@/lib/cn'
 import { useLanguage, useT } from '@/lib/i18n'
@@ -234,7 +234,7 @@ export function Onboarding() {
         <Aura step={index} />
       </Backdrop>
       <WindowBar>
-        <InstantLogo size="sm" className="text-white" />
+        <AppLogo size="sm" className="text-white" />
         <AnimatePresence initial={false}>
           {!last && (
             <motion.div className="ml-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>

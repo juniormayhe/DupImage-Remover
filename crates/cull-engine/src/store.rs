@@ -323,6 +323,87 @@ impl Store {
         Ok(())
     }
 
+    /// Forget photos whose files are gone (moved to the Trash): their row,
+    /// analysis, marks and uploads (cascade).
+    pub fn forget_photos(&mut self, project_id: &str, photo_ids: &[String]) -> Result<(), EngineError> {
+        let tx = self.conn.transaction()?;
+        {
+            let mut st = tx.prepare("DELETE FROM photo WHERE project_id = ?1 AND id = ?2")?;
+            for id in photo_ids {
+                st.execute(params![project_id, id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Forget every photo, analysis and mark of a project (it stays in the
+    /// list): the next analysis starts from scratch.
+    pub fn reset_project(&mut self, project_id: &str) -> Result<(), EngineError> {
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM photo WHERE project_id = ?1", params![project_id])?;
+        tx.execute("UPDATE project SET analyzed_at = NULL, precision = NULL WHERE id = ?1", params![project_id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// A photo's file was rewritten (shrunk in place, or converted to a new
+    /// file `new` points at). Its analysis and marks follow it: when the id
+    /// changes they move to the new id. The analysis keeps counting as
+    /// up to date only if it was before the change (`old` fingerprint).
+    pub fn replace_photo_file(
+        &mut self,
+        project_id: &str,
+        old_id: &str,
+        old: (u64, i64),
+        new: &PhotoAsset,
+    ) -> Result<(), EngineError> {
+        let (size, mtime) = (new.primary.size as i64, new.primary.modified_ms);
+        let (old_size, old_mtime) = (old.0 as i64, old.1);
+        let tx = self.conn.transaction()?;
+        if old_id == new.id {
+            tx.execute(
+                "UPDATE photo SET rel_path = ?3, asset_json = ?4 WHERE project_id = ?1 AND id = ?2",
+                params![project_id, old_id, new.rel_path, serde_json::to_string(new)?],
+            )?;
+            tx.execute(
+                "UPDATE analysis SET file_size = ?3, file_mtime = ?4
+                 WHERE project_id = ?1 AND photo_id = ?2 AND file_size = ?5 AND file_mtime = ?6",
+                params![project_id, old_id, size, mtime, old_size, old_mtime],
+            )?;
+        } else {
+            tx.execute(
+                "INSERT INTO photo (project_id, id, rel_path, asset_json, present) VALUES (?1, ?2, ?3, ?4, 1)
+                 ON CONFLICT(project_id, id) DO UPDATE SET
+                    rel_path = excluded.rel_path, asset_json = excluded.asset_json, present = 1",
+                params![project_id, new.id, new.rel_path, serde_json::to_string(new)?],
+            )?;
+            tx.execute("DELETE FROM analysis WHERE project_id = ?1 AND photo_id = ?2", params![project_id, new.id])?;
+            tx.execute("DELETE FROM mark WHERE project_id = ?1 AND photo_id = ?2", params![project_id, new.id])?;
+            tx.execute(
+                "INSERT INTO analysis (project_id, photo_id, file_size, file_mtime, models, exif_json, metrics_json,
+                    faces_json, aesthetic, embedding, search_embedding, subject_json, thumb_path, error,
+                    duration_ms, analyzed_at)
+                 SELECT project_id, ?3,
+                    CASE WHEN file_size = ?6 AND file_mtime = ?7 THEN ?4 ELSE file_size END,
+                    CASE WHEN file_size = ?6 AND file_mtime = ?7 THEN ?5 ELSE file_mtime END,
+                    models, exif_json, metrics_json, faces_json, aesthetic, embedding, search_embedding,
+                    subject_json, thumb_path, error, duration_ms, analyzed_at
+                 FROM analysis WHERE project_id = ?1 AND photo_id = ?2",
+                params![project_id, old_id, new.id, size, mtime, old_size, old_mtime],
+            )?;
+            tx.execute(
+                "INSERT INTO mark (project_id, photo_id, flag, rating, label, updated_at)
+                 SELECT project_id, ?3, flag, rating, label, updated_at FROM mark
+                 WHERE project_id = ?1 AND photo_id = ?2",
+                params![project_id, old_id, new.id],
+            )?;
+            tx.execute("DELETE FROM photo WHERE project_id = ?1 AND id = ?2", params![project_id, old_id])?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Present photos of a project, in scan order (natural `rel_path` order).
     pub fn photos(&self, project_id: &str) -> Result<Vec<PhotoAsset>, EngineError> {
         let mut st = self.conn.prepare("SELECT asset_json FROM photo WHERE project_id = ?1 AND present = 1")?;

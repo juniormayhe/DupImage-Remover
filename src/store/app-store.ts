@@ -10,8 +10,8 @@ import { useReviewStore } from './review-store'
 import { useWorkspaceStore } from './workspace-store'
 
 export type Screen = 'onboarding' | 'home' | 'analysis' | 'workspace'
-export type Dialog = 'settings' | 'export' | 'shortcuts' | 'preAnalysis'
-export type SettingsTab = 'plus' | 'general' | 'analysis' | 'privacy' | 'cache' | 'about'
+export type Dialog = 'settings' | 'export' | 'shortcuts' | 'preAnalysis' | 'convert' | 'shrink'
+export type SettingsTab = 'general' | 'analysis' | 'privacy' | 'cache' | 'about'
 
 /** Settings the interface changes itself (the engine keeps the cache's own). */
 export type SettingsPatch = Partial<Pick<AppSettings, 'theme' | 'language' | 'acceleration' | 'background' | 'precision' | 'cull' | 'telemetry' | 'onboarded'>>
@@ -59,6 +59,10 @@ export interface AppState {
   openFolder: (path: string) => Promise<void>
   openProject: (project: ProjectSummary) => Promise<void>
   removeProject: (projectId: string) => Promise<void>
+  /** move every Rejected photo of the project (never one marked Keep) to the Trash */
+  deleteRejected: (projectId: string) => Promise<void>
+  /** forget the analysis and marks of `project`, then sort its folder again from scratch */
+  rescan: (project: ProjectSummary) => Promise<void>
   /** analyse `project` with its criteria (or `settings`), on the analysis screen */
   analyze: (project: ProjectSummary, settings?: CullSettings) => Promise<void>
   /** start the pending first analysis with the criteria chosen for it, optionally kept as the defaults */
@@ -135,7 +139,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const settings = await api().setSettings(patch)
       set({ settings })
-      if (patch.language) void usePlusStore.getState().loadOffer()
     } catch (error) {
       if (prev) set({ settings: prev })
       if (prev && patch.language) useI18nStore.getState().setLanguage(prev.language)
@@ -235,6 +238,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     } finally {
       void get().refreshProjects()
     }
+  },
+
+  deleteRejected: async (projectId) => {
+    try {
+      const review = useReviewStore.getState()
+      if (review.projectId !== projectId) return
+      // Exactly the photos counted in the confirmation, as shown now.
+      const ids = Object.values(review.photos).filter((p) => p.decision === 'rejected').map((p) => p.id)
+      if (ids.length === 0) return
+      review.setDeleting(true)
+      const result = await api().deleteRejected(projectId, ids)
+      useReviewStore.getState().load(result.project, { keepView: true })
+      // Undo could point at photos now in the Trash.
+      useReviewStore.setState({ undoStack: [] })
+      if (result.deleted > 0) notify({ title: t('cleanup.deleted', { count: result.deleted }), tone: 'success' })
+      if (result.failed.length > 0)
+        notify({ title: t('cleanup.deleteFailed', { count: result.failed.length }), description: result.failed.slice(0, 5).join(', '), tone: 'danger' })
+    } catch (error) {
+      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+    } finally {
+      useReviewStore.getState().setDeleting(false)
+      void get().refreshProjects()
+    }
+  },
+
+  rescan: async (project) => {
+    useWorkspaceStore.getState().reset()
+    useReviewStore.getState().reset()
+    useAnalysisStore.getState().prepare(project)
+    set({ screen: 'analysis', dialog: null, pendingAnalysis: null })
+    await useAnalysisStore.getState().start(project.id, project.settings, () => api().rescanProject(project.id))
+    void get().refreshProjects()
   },
 
   analyze: async (project, settings = project.settings) => {

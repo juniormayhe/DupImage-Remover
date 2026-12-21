@@ -69,10 +69,8 @@ export const usePackStore = create<PackState>((set, get) => ({
   },
 
   choose: async (precision) => {
-    if (precision === 'maximum' && !usePlusStore.getState().status.active) {
-      usePlusStore.getState().openDialog('precision')
-      return
-    }
+    // Maximum is part of Plus in the engine: without it, nothing to choose.
+    if (precision === 'maximum' && !usePlusStore.getState().status.active) return
     await useAppStore.getState().updateSettings({ precision })
     const { pack } = get()
     if (!pack) return
@@ -85,10 +83,7 @@ export const usePackStore = create<PackState>((set, get) => ({
       await api().downloadModelPack()
     } catch (error) {
       const e = toCullError(error)
-      if (e.code === 'plusRequired') {
-        usePlusStore.getState().openDialog('precision')
-        return
-      }
+      if (e.code === 'plusRequired') return
       const pack = get().pack
       if (pack) {
         const received = pack.state.status === 'failed' || pack.state.status === 'downloading' ? pack.state.receivedBytes : 0

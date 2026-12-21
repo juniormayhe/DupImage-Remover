@@ -8,9 +8,8 @@ import type { StatsOverview } from '@/lib/contract'
 import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { usePlusStore } from '@/store/plus-store'
-import { EASE } from './parts'
-import { StatsDetailView } from './StatsDetail'
-import { StatsLocked } from './StatsLocked'
+import { EASE, Reveal } from './parts'
+import { SpaceTile, StatsDetailView, TotalTiles } from './StatsDetail'
 
 const FADE = {
   initial: { opacity: 0, y: 6 },
@@ -21,7 +20,7 @@ const FADE = {
 /**
  * Statistics across every shoot, from the home screen. Computed by the engine
  * on this computer and never sent; the details are part of Plus, the free
- * version sees its totals and what Plus adds. Escape or Back returns.
+ * version sees its totals. Escape or Back returns.
  */
 export function StatsView({ onBack }: { onBack: () => void }) {
   const t = useT()
@@ -38,14 +37,14 @@ export function StatsView({ onBack }: { onBack: () => void }) {
     }
   }, [])
 
-  // Again when Plus arrives (bought from this view) or leaves.
+  // Again when Plus arrives or leaves.
   useEffect(() => {
     void load()
   }, [load, plus])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || useAppStore.getState().dialog !== null || usePlusStore.getState().dialogOpen || e.defaultPrevented) return
+      if (e.key !== 'Escape' || useAppStore.getState().dialog !== null || e.defaultPrevented) return
       e.preventDefault()
       onBack()
     }
@@ -95,7 +94,10 @@ export function StatsView({ onBack }: { onBack: () => void }) {
           ) : stats.detail ? (
             <StatsDetailView stats={stats} detail={stats.detail} onOpen={open} />
           ) : (
-            <StatsLocked stats={stats} />
+            <Reveal index={0} className="grid grid-cols-4 gap-3">
+              <TotalTiles stats={stats} />
+              <SpaceTile />
+            </Reveal>
           )}
         </div>
       </div>

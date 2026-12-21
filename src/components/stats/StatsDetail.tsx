@@ -5,9 +5,10 @@ import { REASON_ICON } from '@/components/ui/ReasonIcon'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import type { AiChanges, CameraStats, RejectionKey, ShootStats, SpeedStats, StatsDetail, StatsOverview } from '@/lib/contract'
 import { cn } from '@/lib/cn'
-import { formatMonthYear, formatNumber, formatShootDay } from '@/lib/format'
+import { formatBytes, formatMonthYear, formatNumber, formatShootDay } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { changedShare, monthWindow, photosPerSecond, rejectionRows, share, SHOOTS_SHOWN } from '@/lib/stats'
+import { useAppStore } from '@/store/app-store'
 import { Card, DecisionBar, DecisionCountsRow, Meter, MonthChart, Muted, percent, Reveal, Tile } from './parts'
 
 /** Every statistic, with Plus. `onOpen` opens a shoot of the table. */
@@ -92,6 +93,14 @@ export function TotalTiles({ stats }: { stats: StatsOverview }) {
       <Tile label={t('stats.shoots')} value={formatNumber(stats.shoots)} hint={stats.shoots > 0 && t('stats.perShoot', { count: Math.round(stats.photos / stats.shoots) })} />
     </>
   )
+}
+
+/** Space on disk taken by every album still in the app. */
+export function SpaceTile() {
+  const t = useT()
+  const albums = useAppStore((s) => s.projects)
+  const bytes = albums.reduce((sum, p) => sum + p.totalBytes, 0)
+  return <Tile label={t('stats.space')} value={formatBytes(bytes)} hint={t('stats.spaceHint', { count: albums.length })} />
 }
 
 function Figure({ value, unit, small = false }: { value: string; unit: string; small?: boolean }) {

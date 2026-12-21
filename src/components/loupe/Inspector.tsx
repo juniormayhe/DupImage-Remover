@@ -4,7 +4,7 @@ import { Award, CircleCheck, Columns2, Info, Loader } from 'lucide-react'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { DecisionDot, DECISION_ICON, DECISION_TEXT } from '@/components/ui/Decision'
 import { ReasonIcon } from '@/components/ui/ReasonIcon'
-import type { FaceView, PhotoView, ScoreBreakdown } from '@/lib/contract'
+import type { FaceView, FinalDecision, PhotoView, ScoreBreakdown } from '@/lib/contract'
 import { cn } from '@/lib/cn'
 import { formatAperture, formatBytes, formatCaptureDate, formatFocal, formatNumber, formatPercent } from '@/lib/format'
 import { useT } from '@/lib/i18n'
@@ -202,26 +202,62 @@ export function Inspector({ photo, previewUrl, onFocusFace, onHoverFace }: { pho
   )
 }
 
+const ROWS: FinalDecision[] = ['selected', 'toReview', 'rejected']
+const ROW_TINT: Record<FinalDecision, string> = {
+  selected: 'border-success/40 bg-success/10',
+  toReview: 'border-warning/40 bg-warning/10',
+  rejected: 'border-danger/40 bg-danger/10',
+}
+
 /**
- * Every frame of the burst, the current one kept in view. Each frame shows
- * its decision, so two selected frames of one burst are seen at a glance (S
- * keeps one and rejects the other); the best carries its badge.
+ * The burst split into three rows by decision: green Keep, yellow To review,
+ * red Rejected, so what will be removed is plain to see. Frames keep their
+ * number in the burst; the best carries its badge; the current one stays in view.
  */
 function GroupStrip({ ids, best, current }: { ids: string[]; best: string; current: string }) {
   const t = useT()
   const photos = useReviewStore((s) => s.photos)
+  return (
+    <div className="flex flex-col gap-1.5">
+      {ROWS.map((decision) => {
+        const row = ids.map((id, i) => ({ id, n: i + 1 })).filter(({ id }) => photos[id]?.decision === decision)
+        const Icon = DECISION_ICON[decision]
+        return (
+          <div key={decision} className={cn('rounded-lg border px-1.5 pb-0.5 pt-1', ROW_TINT[decision])}>
+            <div className={cn('mb-1 flex items-center gap-1 px-0.5 text-[11px] font-semibold', DECISION_TEXT[decision])}>
+              <Icon className="size-3" aria-hidden />
+              {t(`verdict.${decision}`)}
+              <span className="tabular ml-auto text-default-500">{row.length}</span>
+            </div>
+            {row.length === 0 ? (
+              <div className="px-0.5 pb-1.5 text-[11px] text-default-400">—</div>
+            ) : (
+              <GroupRow frames={row} best={best} current={current} />
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+
+}
+
+function GroupRow({ frames, best, current }: { frames: { id: string; n: number }[]; best: string; current: string }) {
+  const t = useT()
+  const photos = useReviewStore((s) => s.photos)
   const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
+  const key = frames.map((f) => f.id).join('\n')
   useEffect(() => {
     const strip = ref.current
     const frame = strip?.querySelector<HTMLElement>(`[data-frame="${CSS.escape(current)}"]`)
     if (!strip || !frame) return
     const left = frame.offsetLeft - (strip.clientWidth - frame.offsetWidth) / 2
     strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' })
-  }, [current, ids, reduce])
+  }, [current, key, reduce])
   return (
     <div ref={ref} className="relative flex gap-1.5 overflow-x-auto px-0.5 pb-1.5 pt-0.5">
-      {ids.map((id, i) => {
+      {frames.map(({ id, n }) => {
         const p = photos[id]
         if (!p) return null
         return (
@@ -238,7 +274,7 @@ function GroupStrip({ ids, best, current }: { ids: string[]; best: string; curre
             )}
           >
             {p.thumbUrl && <img src={p.thumbUrl} alt="" className={cn('h-full w-full object-cover', p.decision === 'rejected' && 'opacity-50')} draggable={false} />}
-            <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[9px] font-semibold text-white tabular">{i + 1}</span>
+            <span className="absolute left-1 top-1 rounded bg-black/55 px-1 text-[9px] font-semibold text-white tabular">{n}</span>
             {id === best && (
               <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-[#5840f0] text-white">
                 <Award className="size-2.5" aria-hidden />

@@ -88,6 +88,8 @@ pub struct ProjectSummary {
     pub root_path: String,
     pub photo_count: u32,
     pub raw_count: u32,
+    /// Bytes on disk of every file of every photo (RAW, JPEG, sidecars).
+    pub total_bytes: u64,
     pub created_at: i64,
     pub last_opened_at: i64,
     pub analyzed_at: Option<i64>,
