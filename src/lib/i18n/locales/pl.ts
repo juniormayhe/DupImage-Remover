@@ -911,6 +911,8 @@ export const pl: Catalogue<typeof fr> = {
     matteWhite: 'Wypełnij bielą',
     matteBlack: 'Wypełnij czernią',
     matteColor: 'Wybierz kolor',
+    matteHex: 'Kolor hex',
+    matteMore: 'Więcej kolorów…',
     conflicts: { one: '{count} zdjęcie zostaje pominięte: JPEG o tej samej nazwie już istnieje.', few: '{count} zdjęcia zostają pominięte: JPEG o tej samej nazwie już istnieje.', many: '{count} zdjęć zostaje pominiętych: JPEG o tej samej nazwie już istnieje.', other: '{count} zdjęcia zostają pominięte: JPEG o tej samej nazwie już istnieje.' },
     convertGo: { one: 'Konwertuj {count} zdjęcie', few: 'Konwertuj {count} zdjęcia', many: 'Konwertuj {count} zdjęć', other: 'Konwertuj {count} zdjęcia' },
     shrinkTitle: 'Zmniejsz zdjęcia',

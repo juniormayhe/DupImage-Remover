@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { useReviewStore } from '@/store/review-store'
 import { TranscodeReport, TranscodeRunning } from './TranscodeProgress'
+import { MatteColorPicker } from './MatteColorPicker'
 import { KIND_LABEL, matchesKind, TypeStep, useSelectedIds, type KindChoice } from './TypeStep'
 import { useTranscodeRun } from './useTranscodeRun'
 
@@ -168,18 +169,15 @@ function ConvertContent({ runner, onClose }: { runner: ReturnType<typeof useTran
             <MatteOption value="skip" current={matte} onPick={setMatte} label={t('space.matteSkip')} sub={t('space.matteSkipBody')} />
             <MatteOption value="white" current={matte} onPick={setMatte} label={t('space.matteWhite')} swatch="#ffffff" />
             <MatteOption value="black" current={matte} onPick={setMatte} label={t('space.matteBlack')} swatch="#000000" />
-            <MatteOption value="color" current={matte} onPick={setMatte} label={t('space.matteColor')} swatch={color}>
-              <input
-                type="color"
-                aria-label={t('space.matteColor')}
-                value={color}
-                onChange={(e) => {
-                  setColor(e.target.value)
-                  setMatte('color')
-                }}
-                className="absolute inset-0 cursor-pointer opacity-0"
-              />
-            </MatteOption>
+            <MatteColorPicker
+              color={color}
+              on={matte === 'color'}
+              label={t('space.matteColor')}
+              onPick={(hex) => {
+                setColor(hex)
+                setMatte('color')
+              }}
+            />
           </div>
         </div>
       )}
@@ -237,7 +235,6 @@ function MatteOption({
   label,
   sub,
   swatch,
-  children,
 }: {
   value: Matte
   current: Matte
@@ -245,7 +242,6 @@ function MatteOption({
   label: string
   sub?: string
   swatch?: string
-  children?: React.ReactNode
 }) {
   const on = value === current
   return (
@@ -264,7 +260,6 @@ function MatteOption({
         {label}
       </span>
       {sub && <span className="mt-0.5 block text-[11px] text-default-500">{sub}</span>}
-      {children}
     </button>
   )
 }

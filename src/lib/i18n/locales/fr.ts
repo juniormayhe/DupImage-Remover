@@ -834,6 +834,8 @@ export const fr = {
     matteWhite: 'Fond blanc',
     matteBlack: 'Fond noir',
     matteColor: 'Choisir une couleur',
+    matteHex: 'Couleur hex',
+    matteMore: 'Plus de couleurs…',
     conflicts: { one: '{count} photo est ignorée : un JPEG du même nom existe déjà.', other: '{count} photos sont ignorées : un JPEG du même nom existe déjà.' },
     convertGo: { one: 'Convertir {count} photo', other: 'Convertir {count} photos' },
     shrinkTitle: 'Alléger les photos',

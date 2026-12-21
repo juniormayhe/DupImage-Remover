@@ -836,6 +836,8 @@ export const nl: Catalogue<typeof fr> = {
     matteWhite: 'Wit vullen',
     matteBlack: 'Zwart vullen',
     matteColor: 'Kleur kiezen',
+    matteHex: 'Hex-kleur',
+    matteMore: 'Meer kleuren…',
     conflicts: { one: '{count} foto wordt overgeslagen: er is al een JPEG met dezelfde naam.', other: '{count} foto’s worden overgeslagen: er is al een JPEG met dezelfde naam.' },
     convertGo: { one: '{count} foto omzetten', other: '{count} foto’s omzetten' },
     shrinkTitle: 'Foto’s verkleinen',
