@@ -47,7 +47,7 @@ pub struct AppSettings {
     /// first time starts from these (the photographer can still change them
     /// before its analysis, and later in the review).
     pub cull: CullSettings,
-    /// Anonymous telemetry ([`crate::telemetry`]), opt-out.
+    /// Anonymous telemetry ([`crate::telemetry`]), opt-in: off by default.
     pub telemetry: bool,
     /// The welcome tour is done.
     pub onboarded: bool,
@@ -65,7 +65,7 @@ impl Default for AppSettings {
             background: false,
             precision: Precision::Standard,
             cull: CullSettings::default(),
-            telemetry: true,
+            telemetry: false,
             onboarded: false,
             cache_dir: String::new(),
             cache_size_bytes: 0,
@@ -214,7 +214,7 @@ mod tests {
         assert!(json.get("threads").is_none());
         let p: SettingsPatch = serde_json::from_str(r#"{"precision":"maximum","background":true}"#).unwrap();
         assert_eq!((p.precision, p.background), (Some(Precision::Maximum), Some(true)));
-        assert!(d.telemetry && !d.onboarded, "telemetry on, welcome tour to do");
+        assert!(!d.telemetry && !d.onboarded, "telemetry off, welcome tour to do");
         let p: SettingsPatch = serde_json::from_str(r#"{"telemetry":false,"onboarded":true}"#).unwrap();
         assert_eq!((p.telemetry, p.onboarded), (Some(false), Some(true)));
     }
@@ -241,11 +241,11 @@ mod tests {
         let s = AppSettings::load(&store, Path::new("/cache"));
         assert_eq!((s.theme, s.language.as_str(), s.background), (Theme::Light, "fr", true));
         assert_eq!(s.precision, Precision::Maximum);
-        assert!(s.telemetry && !s.onboarded);
+        assert!(!s.telemetry && !s.onboarded);
         assert_eq!(s.cache_dir, "/cache");
         // Even a partial file keeps what it has.
         store.kv_set(KEY, r#"{"theme":"system"}"#).unwrap();
         let s = AppSettings::load(&store, Path::new("/cache"));
-        assert_eq!((s.theme, s.precision, s.telemetry), (Theme::System, Precision::Standard, true));
+        assert_eq!((s.theme, s.precision, s.telemetry), (Theme::System, Precision::Standard, false));
     }
 }

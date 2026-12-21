@@ -1,4 +1,4 @@
-//! Usage statistics: opt-out (`telemetry` setting, on by default),
+//! Usage statistics: opt-in (`telemetry` setting, off by default),
 //! anonymous in the free version, linked to Plus when Plus is active.
 //!
 //! A few events tell Pelli how the app is used:

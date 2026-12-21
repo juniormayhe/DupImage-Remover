@@ -154,7 +154,9 @@ describe('mock engine', () => {
   it('remembers the welcome and the telemetry choice', async () => {
     const api = engine('mockOnboarded=0')
     const settings = await api.getSettings()
-    expect(settings).toMatchObject({ onboarded: false, telemetry: true })
+    expect(settings).toMatchObject({ onboarded: false, telemetry: false })
+    expect((await api.telemetryPreview()).installId).toBeNull()
+    await api.setSettings({ telemetry: true })
     const preview = await api.telemetryPreview()
     expect(preview.installId).toMatch(/^[0-9a-f-]{36}$/)
     expect(preview.events).toEqual(expect.arrayContaining(['analysis_completed', 'telemetry_disabled']))

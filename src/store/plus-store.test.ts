@@ -63,7 +63,7 @@ describe('telemetry and the welcome', () => {
     const api = setup('')
     useAppStore.setState({ settings: await api.getSettings() })
     const spy = vi.spyOn(api, 'setSettings')
-    useAppStore.getState().finishOnboarding(true)
+    useAppStore.getState().finishOnboarding(false)
     expect(spy).not.toHaveBeenCalled()
   })
 })

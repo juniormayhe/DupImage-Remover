@@ -112,6 +112,9 @@ impl Updates {
     }
 }
 
+/// Off until this app has its own signed update feed.
+const UPDATES_PUBLISHED: bool = false;
+
 /// Whether `PELLI_INSTANT_DISABLE_UPDATER` asks for no updates.
 fn disabled_by(value: Option<&str>) -> bool {
     value
@@ -128,7 +131,9 @@ fn progress(downloaded: u64, total: Option<u64>) -> Option<f64> {
 /// background.
 pub fn start(app: &AppHandle) {
     let switched_off = disabled_by(std::env::var("PELLI_INSTANT_DISABLE_UPDATER").ok().as_deref());
-    let disabled = cfg!(debug_assertions) || switched_off;
+    // DupImg Remover publishes no signed updates: the configured feed is
+    // the original app's, whose updates would replace this one.
+    let disabled = !UPDATES_PUBLISHED || cfg!(debug_assertions) || switched_off;
     app.manage(Updates {
         status: Mutex::new(if disabled { UpdateStatus::Disabled } else { UpdateStatus::Idle }),
         pending: Mutex::new(None),

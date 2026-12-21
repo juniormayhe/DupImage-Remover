@@ -130,7 +130,7 @@ export const MOCK_SETTINGS: AppSettings = {
   background: false,
   precision: 'standard',
   cull: { ...DEFAULT_SETTINGS },
-  telemetry: true,
+  telemetry: false,
   onboarded: true,
   cacheDir: '/Users/camille/Library/Caches/io.pelli.instant',
   cacheSizeBytes: 1_934_000_000,

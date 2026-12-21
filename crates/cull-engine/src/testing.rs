@@ -22,8 +22,15 @@ pub(crate) fn sign_token(payload: &Value) -> String {
     format!("{first}.{}", b64.encode(signature.as_ref()))
 }
 
-/// An engine without models in `dir`.
+/// An engine without models in `dir`. Telemetry starts on (it is off by
+/// default) so the tests of its events have something to see.
 pub(crate) fn test_engine(dir: &Path, events: Arc<dyn EventSink>) -> Arc<Engine> {
+    let data_dir = dir.join("data");
+    std::fs::create_dir_all(&data_dir).unwrap();
+    crate::store::Store::open(&data_dir.join("library.sqlite"))
+        .unwrap()
+        .kv_set("app_settings", r#"{"telemetry":true}"#)
+        .unwrap();
     Engine::open(EngineConfig {
         data_dir: dir.join("data"),
         cache_dir: dir.join("cache"),

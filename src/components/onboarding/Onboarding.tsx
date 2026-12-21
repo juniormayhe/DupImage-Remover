@@ -189,7 +189,7 @@ export function Onboarding() {
   const t = useT()
   const finishOnboarding = useAppStore((s) => s.finishOnboarding)
   // The statistics keep their current setting (on unless turned off in Settings › Privacy).
-  const finish = useCallback(() => finishOnboarding(useAppStore.getState().settings?.telemetry ?? true), [finishOnboarding])
+  const finish = useCallback(() => finishOnboarding(useAppStore.getState().settings?.telemetry ?? false), [finishOnboarding])
   const [index, setIndex] = useState(0)
   const step = STEPS[index]
   const last = index === STEPS.length - 1

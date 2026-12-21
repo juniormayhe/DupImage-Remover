@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Pelli Instant",
-  "mainBinaryName": "Pelli Instant",
+  "productName": "DupImg Remover",
+  "mainBinaryName": "DupImg Remover",
   "version": "1.1.3",
-  "identifier": "io.pelli.instant",
+  "identifier": "io.github.juniormayhe.dupimg-remover",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build",
@@ -48,11 +48,11 @@
       "nsis"
     ],
     "category": "Photography",
-    "shortDescription": "AI photo culling, on your computer",
-    "longDescription": "Pelli Instant sorts a photo shoot in minutes: blurry photos, closed eyes, bad exposure, duplicates and bursts. The analysis runs on your computer.",
-    "publisher": "Pelli",
+    "shortDescription": "Find and remove duplicate and rejected photos",
+    "longDescription": "DupImg Remover sorts a photo shoot: blurry photos, closed eyes, bad exposure, duplicates and bursts, then moves the rejected ones to the Trash. Everything runs on your computer.",
+    "publisher": "DupImg Remover",
     "copyright": "Copyright © 2026 Synapsr",
-    "homepage": "https://pelli.io",
+    "homepage": "https://github.com/juniormayhe/DupImage-Remover",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -81,7 +81,8 @@
           "x": 500,
           "y": 226
         }
-      }
+      },
+      "signingIdentity": "-"
     },
     "windows": {
       "nsis": {
@@ -100,7 +101,7 @@
         "displayLanguageSelector": false
       }
     },
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": false
   },
   "plugins": {
     "updater": {

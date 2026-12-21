@@ -1128,6 +1128,12 @@ mod tests {
 
     fn engine_with(files: Vec<PackFile>) -> (tempfile::TempDir, Arc<Engine>) {
         let tmp = tempfile::tempdir().unwrap();
+        // Telemetry on (off by default): some tests check its events.
+        std::fs::create_dir_all(tmp.path().join("data")).unwrap();
+        crate::store::Store::open(&tmp.path().join("data/library.sqlite"))
+            .unwrap()
+            .kv_set("app_settings", r#"{"telemetry":true}"#)
+            .unwrap();
         let mut engine = Engine::open(crate::EngineConfig {
             data_dir: tmp.path().join("data"),
             cache_dir: tmp.path().join("cache"),

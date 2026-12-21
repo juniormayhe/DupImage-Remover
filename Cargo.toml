@@ -41,6 +41,11 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
+# Proc-macro libraries are loaded by the compiler: stripping their symbols
+# leaves them unloadable ("can't find crate").
+[profile.release.build-override]
+strip = false
+
 # Image decoding and pixel loops are unusable unoptimised: keep the
 # dependencies fast even in debug/test builds.
 [profile.dev.package."*"]
