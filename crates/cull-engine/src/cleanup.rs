@@ -7,7 +7,7 @@
 
 use crate::view::ProjectData;
 use crate::{Engine, EngineError, Result};
-use cull_types::{final_decision, FinalDecision, PhotoAsset};
+use cull_types::{final_decision, CullSettings, FinalDecision, PhotoAsset};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -126,8 +126,9 @@ impl Engine {
     }
 
     /// Forget everything measured and marked in a project and analyse its
-    /// folder again from scratch.
-    pub fn rescan_project(self: &Arc<Self>, project_id: &str) -> Result<()> {
+    /// folder again from scratch, with `settings` when given (else the
+    /// project's own criteria).
+    pub fn rescan_project(self: &Arc<Self>, project_id: &str, settings: Option<CullSettings>) -> Result<()> {
         if self.job_running(project_id) {
             return Err(EngineError::AlreadyRunning);
         }
@@ -138,7 +139,7 @@ impl Engine {
         if dir.exists() {
             std::fs::remove_dir_all(&dir).map_err(|e| EngineError::io(&dir, e))?;
         }
-        self.start_analysis(project_id, row.settings)
+        self.start_analysis(project_id, settings.unwrap_or(row.settings))
     }
 }
 
@@ -311,7 +312,7 @@ mod tests {
         flag(&engine, &project.id, &ids, Flag::Reject);
         engine.exports.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         assert!(matches!(engine.delete_rejected(&project.id, &ids), Err(crate::EngineError::AlreadyRunning)));
-        assert!(matches!(engine.rescan_project(&project.id), Err(crate::EngineError::AlreadyRunning)));
+        assert!(matches!(engine.rescan_project(&project.id, None), Err(crate::EngineError::AlreadyRunning)));
         assert!(shoot.join("a.jpg").exists());
         engine.exports.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
         // Clearing the cache right after a deletion never hangs.
@@ -333,7 +334,7 @@ mod tests {
         flag(&engine, &project.id, &ids, Flag::Reject);
         assert_eq!(engine.get_project(&project.id).unwrap().project.counts.rejected, 2);
 
-        engine.rescan_project(&project.id).unwrap();
+        engine.rescan_project(&project.id, None).unwrap();
         let t = std::time::Instant::now();
         while engine.is_running(&project.id) && t.elapsed() < std::time::Duration::from_secs(60) {
             std::thread::sleep(std::time::Duration::from_millis(10));

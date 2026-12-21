@@ -301,4 +301,20 @@ describe('review store', () => {
     expect(useReviewStore.getState().photos[id].thumbUrl).toBe('blob:thumb')
     expect(useReviewStore.getState().filters.tab).toBe('rejected')
   })
+
+  it('after the rejected photos are deleted, another tab focuses its first photo again', async () => {
+    const { mock } = await setup()
+    const review = useReviewStore.getState
+    review().setTab('rejected')
+    const ids = Object.values(review().photos).filter((p) => p.decision === 'rejected').map((p) => p.id)
+    expect(ids.length).toBeGreaterThan(0)
+    const result = await mock.deleteRejected(PROJECT, ids)
+    review().load(result.project, { keepView: true })
+    // The Rejected tab is empty now: nothing to focus.
+    expect(review().visibleIds).toEqual([])
+    expect(review().focusId).toBeNull()
+    review().setTab('toReview')
+    expect(review().visibleIds.length).toBeGreaterThan(0)
+    expect(review().focusId).toBe(review().visibleIds[0])
+  })
 })

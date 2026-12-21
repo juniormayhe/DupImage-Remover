@@ -791,8 +791,8 @@ export interface CullApi {
   removeProject(projectId: string): Promise<void>
   /** moves the given photos to the Trash when they are still Rejected (never one marked Keep) */
   deleteRejected(projectId: string, photoIds: string[]): Promise<DeleteRejectedResult>
-  /** forgets analyses and marks, then analyses the folder again (progress via events) */
-  rescanProject(projectId: string): Promise<void>
+  /** forgets analyses and marks, then analyses the folder again with `settings` (default: the project's) (progress via events) */
+  rescanProject(projectId: string, settings?: CullSettings): Promise<void>
   /** PNG/TIFF photos and whether each has see-through pixels */
   convertCandidates(projectId: string): Promise<ConvertCandidate[]>
   /** converts to JPEG; originals go to the Trash; emits `transcode-progress` */

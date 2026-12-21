@@ -1062,7 +1062,7 @@ export function createMockApi(options: MockOptions = {}): CullApi {
         ps.scenes = ps.scenes.map((s) => ({ ...s, photoIds: s.photoIds.filter((id) => !gone.has(id)) })).filter((s) => s.photoIds.length > 0)
         return { deleted: gone.size, failed: [], project: data(ps) }
       }, 300),
-    rescanProject: (projectId) =>
+    rescanProject: (projectId, cullSettings) =>
       respond(() => {
         const ps = project(projectId)
         ps.stopAnalysis?.()
@@ -1075,6 +1075,7 @@ export function createMockApi(options: MockOptions = {}): CullApi {
         ps.analyzedAt = null
         ps.precision = null
         ps.thumbsScheduled = false
+        if (cullSettings) ps.settings = cullSettings
         runAnalysis(ps, normalizeCriteria(ps.settings))
       }, 80),
     // Disk-space tools. The fake shoot is RAW; a few photos act as PNG

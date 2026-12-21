@@ -51,7 +51,7 @@ export function createInvokeApi(rawInvoke: Invoke, on: Subscribe): CullApi {
     openFolder: (path, recursive) => call(COMMANDS.openFolder, { path, recursive }),
     removeProject: (projectId) => call(COMMANDS.removeProject, { projectId }),
     deleteRejected: (projectId, photoIds) => call(COMMANDS.deleteRejected, { projectId, photoIds }),
-    rescanProject: (projectId) => call(COMMANDS.rescanProject, { projectId }),
+    rescanProject: (projectId, settings) => call(COMMANDS.rescanProject, { projectId, settings }),
     convertCandidates: (projectId) => call(COMMANDS.convertCandidates, { projectId }),
     convertToJpeg: (projectId, photoIds, options) => call(COMMANDS.convertToJpeg, { projectId, photoIds, options }),
     shrinkCandidates: (projectId) => call(COMMANDS.shrinkCandidates, { projectId }),

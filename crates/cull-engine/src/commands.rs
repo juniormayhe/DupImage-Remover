@@ -209,7 +209,7 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             ok(())
         }
         "rescan_project" => {
-            engine.rescan_project(&arg::<String>(args, "projectId")?)?;
+            engine.rescan_project(&arg::<String>(args, "projectId")?, arg::<Option<CullSettings>>(args, "settings")?)?;
             ok(())
         }
         "remove_project" => {

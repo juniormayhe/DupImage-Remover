@@ -40,6 +40,8 @@ export interface AppState {
   settingsTab: SettingsTab
   /** project waiting for its first analysis: the pre-analysis dialog shows its criteria */
   pendingAnalysis: ProjectSummary | null
+  /** the criteria dialog is open for a rescan (forget everything, then analyse) */
+  pendingRescan: boolean
 
   boot: () => Promise<void>
   setAuth: (auth: AuthState) => void
@@ -63,6 +65,7 @@ export interface AppState {
   deleteRejected: (projectId: string) => Promise<void>
   /** forget the analysis and marks of `project`, then sort its folder again from scratch */
   rescan: (project: ProjectSummary) => Promise<void>
+  runRescan: (project: ProjectSummary, settings: CullSettings) => Promise<void>
   /** analyse `project` with its criteria (or `settings`), on the analysis screen */
   analyze: (project: ProjectSummary, settings?: CullSettings) => Promise<void>
   /** start the pending first analysis with the criteria chosen for it, optionally kept as the defaults */
@@ -107,6 +110,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   dialog: null,
   settingsTab: 'general',
   pendingAnalysis: null,
+  pendingRescan: false,
 
   boot: async () => {
     try {
@@ -210,7 +214,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const analysis = useAnalysisStore.getState()
     // Never analysed (or interrupted): its criteria first, then the analysis.
     if (!project.analyzedAt && !(analysis.running && analysis.projectId === project.id)) {
-      set({ pendingAnalysis: project, dialog: 'preAnalysis' })
+      set({ pendingAnalysis: project, pendingRescan: false, dialog: 'preAnalysis' })
       return
     }
     if (analysis.running && analysis.projectId === project.id) {
@@ -263,12 +267,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  // The criteria first, as for a new album: a rescan may change them.
   rescan: async (project) => {
+    set({ pendingAnalysis: project, pendingRescan: true, dialog: 'preAnalysis' })
+  },
+
+  runRescan: async (project, settings) => {
     useWorkspaceStore.getState().reset()
     useReviewStore.getState().reset()
-    useAnalysisStore.getState().prepare(project)
-    set({ screen: 'analysis', dialog: null, pendingAnalysis: null })
-    await useAnalysisStore.getState().start(project.id, project.settings, () => api().rescanProject(project.id))
+    useAnalysisStore.getState().prepare({ ...project, settings })
+    set({ screen: 'analysis', dialog: null, pendingAnalysis: null, pendingRescan: false })
+    await useAnalysisStore.getState().start(project.id, settings, () => api().rescanProject(project.id, settings))
     void get().refreshProjects()
   },
 
@@ -289,15 +298,32 @@ export const useAppStore = create<AppState>((set, get) => ({
     const project = get().pendingAnalysis
     if (!project) return
     if (remember) void get().updateSettings({ cull: settings })
-    await get().analyze(project, settings)
+    if (get().pendingRescan) await get().runRescan(project, settings)
+    else await get().analyze(project, settings)
   },
 
-  dismissAnalysis: () => set({ dialog: null, pendingAnalysis: null }),
+  dismissAnalysis: () => set({ dialog: null, pendingAnalysis: null, pendingRescan: false }),
 
+  // The engine's copy, not what streamed in during the run: a rescan starts
+  // from an empty list, and a long run only streams part of the photos.
   reviewResults: () => {
-    openBestTab()
+    const projectId = useAnalysisStore.getState().projectId
     useWorkspaceStore.getState().reset()
     set({ screen: 'workspace' })
+    void get().refreshProjects()
+    if (!projectId) {
+      openBestTab()
+      return
+    }
+    set({ loadingProject: true })
+    api()
+      .getProject(projectId)
+      .then((data) => {
+        useReviewStore.getState().load(data)
+        openBestTab()
+      })
+      .catch((error) => notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' }))
+      .finally(() => set({ loadingProject: false }))
   },
   dismissOpenError: () => set({ openError: null }),
 

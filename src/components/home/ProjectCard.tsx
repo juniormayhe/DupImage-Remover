@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber, formatRelative } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { isMac } from '@/lib/platform'
+import { useAnalysisStore } from '@/store/analysis-store'
 import { useAppStore } from '@/store/app-store'
 
 function Count({ decision, value, label }: { decision: FinalDecision; value: number; label: string }) {
@@ -51,6 +52,8 @@ export const ProjectCard = memo(function ProjectCard({
   const [confirm, setConfirm] = useState(false)
   const [rescan, setRescan] = useState(false)
   const analyzed = project.analyzedAt !== null
+  // Any time but during its own analysis: also after a Stop, to start over.
+  const busy = useAnalysisStore((s) => s.running && s.projectId === project.id)
 
   return (
     <motion.article
@@ -85,7 +88,7 @@ export const ProjectCard = memo(function ProjectCard({
               <DropdownItem key="reveal" startContent={<FolderSearch className="size-4" />} onPress={() => void api().revealInFolder(project.rootPath)}>
                 {isMac() ? t('common.revealInFinder') : t('common.revealInExplorer')}
               </DropdownItem>
-              <DropdownItem key="rescan" startContent={<RotateCcw className="size-4" />} isDisabled={!analyzed || project.counts.rejected === 0} onPress={() => setRescan(true)}>
+              <DropdownItem key="rescan" startContent={<RotateCcw className="size-4" />} isDisabled={busy || project.photoCount === 0} onPress={() => setRescan(true)}>
                 {t('cleanup.rescan')}
               </DropdownItem>
               <DropdownItem key="forget" startContent={<Trash2 className="size-4" />} className="text-danger" color="danger" onPress={() => setConfirm(true)}>

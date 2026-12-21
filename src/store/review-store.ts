@@ -242,8 +242,10 @@ export const useReviewStore = create<ReviewState>((set, get) => {
     const s = get()
     const next = { ...s, ...patch }
     const derived = derive(next)
-    const wanted = explicitFocus !== undefined ? explicitFocus : next.focusId
-    const focusId = wanted === null ? null : settleFocus(s.visibleIds, derived.visibleIds, wanted, burstOfState(next))
+    // No focus left (an empty tab, the photos just deleted) picks the first
+    // visible photo again; only an explicit null clears it.
+    const focusId =
+      explicitFocus === null ? null : settleFocus(s.visibleIds, derived.visibleIds, explicitFocus ?? next.focusId, burstOfState(next))
     const placed = placeFocus(next, derived.visibleIds, focusId, next.walkGroupId)
     const selection = pruneSelection(next.selection, derived.visibleIds)
     set({ ...patch, ...derived, ...placed, selection, selectionCount: Object.keys(selection).length })

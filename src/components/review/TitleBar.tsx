@@ -14,6 +14,7 @@ import { useT } from '@/lib/i18n'
 import { isMac, modLabel } from '@/lib/platform'
 import type { FilterTab } from '@/lib/review/view'
 import { DecisionDot } from '@/components/ui/Decision'
+import { useAnalysisStore } from '@/store/analysis-store'
 import { useAppStore } from '@/store/app-store'
 import { usePlusStore } from '@/store/plus-store'
 import { useReviewStore } from '@/store/review-store'
@@ -134,6 +135,7 @@ export function TitleBar() {
   const plus = usePlusStore((s) => s.status.active)
   const [confirm, setConfirm] = useState<'delete' | 'rescan' | null>(null)
   const deleting = useReviewStore((s) => s.deleting)
+  const busy = useAnalysisStore((s) => s.running && s.projectId === project?.id)
   // The whole folder, whatever the filters: what "Delete rejected" moves to the Trash.
   const rejected = useReviewStore((s) => {
     let n = 0
@@ -204,7 +206,7 @@ export function TitleBar() {
             <DropdownItem
               key="rescan"
               startContent={<RotateCcw className="size-4" />}
-              isDisabled={rejected === 0}
+              isDisabled={busy}
               onPress={() => setConfirm('rescan')}
             >
               {t('cleanup.rescan')}
