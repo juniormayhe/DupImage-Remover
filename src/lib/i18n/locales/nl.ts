@@ -863,6 +863,7 @@ export const nl: Catalogue<typeof fr> = {
     doneConvert: { one: '{count} foto omgezet naar JPEG', other: '{count} foto’s omgezet naar JPEG' },
     doneShrink: { one: '{count} foto verkleind', other: '{count} foto’s verkleind' },
     saved: '{size} bespaard.',
+    grew: 'De bestanden zijn {size} groter geworden.',
     unchanged: { one: '{count} foto bleef zoals hij was: hij zou niet kleiner worden.', other: '{count} foto’s bleven zoals ze waren: ze zouden niet kleiner worden.' },
     skipped: { one: '{count} foto is overgeslagen', other: '{count} foto’s zijn overgeslagen' },
     stopped: 'Gestopt voor het einde.',

@@ -2,6 +2,7 @@ import { Button, Progress } from '@heroui/react'
 import { CircleCheck, CircleSlash, TriangleAlert } from 'lucide-react'
 import type { TranscodeResult } from '@/lib/contract'
 import { formatBytes, formatNumber } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { useT } from '@/lib/i18n'
 import type { RunState } from './useTranscodeRun'
 
@@ -23,10 +24,15 @@ export function TranscodeRunning({ state, onStop }: { state: Extract<RunState, {
   )
 }
 
+/** Saved or grew: JPEGs from WebP, AVIF or SVG are often bigger than the original. */
+export function sizeChange(before: number, after: number): { key: 'space.saved' | 'space.grew'; bytes: number } {
+  return after > before ? { key: 'space.grew', bytes: after - before } : { key: 'space.saved', bytes: before - after }
+}
+
 /** What was done, saved and left out. */
 export function TranscodeReport({ result, kind, onClose }: { result: TranscodeResult; kind: 'convert' | 'shrink'; onClose: () => void }) {
   const t = useT()
-  const saved = Math.max(0, result.bytesBefore - result.bytesAfter)
+  const change = sizeChange(result.bytesBefore, result.bytesAfter)
   const lines = result.skipped.slice(0, 5).map((s) => s.relPath)
   return (
     <div className="flex flex-col gap-3 py-2">
@@ -34,7 +40,14 @@ export function TranscodeReport({ result, kind, onClose }: { result: TranscodeRe
         <CircleCheck className="size-5 text-success" aria-hidden />
         {t(kind === 'convert' ? 'space.doneConvert' : 'space.doneShrink', { count: result.done })}
       </p>
-      {result.done > 0 && <p className="text-[14px] text-default-600">{t('space.saved', { size: formatBytes(saved) })}</p>}
+      {result.done > 0 && (
+        <p className={cn('text-[14px]', change.key === 'space.grew' ? 'text-warning' : 'text-default-600')}>
+          {t(change.key, { size: formatBytes(change.bytes) })}{' '}
+          <span className="text-default-500">
+            ({formatBytes(result.bytesBefore)} → {formatBytes(result.bytesAfter)})
+          </span>
+        </p>
+      )}
       {result.unchanged > 0 && (
         <p className="flex items-center gap-2 text-[13px] text-default-500">
           <CircleSlash className="size-4 shrink-0" aria-hidden />

@@ -938,6 +938,7 @@ export const pl: Catalogue<typeof fr> = {
     doneConvert: { one: 'Skonwertowano {count} zdjęcie na JPEG', few: 'Skonwertowano {count} zdjęcia na JPEG', many: 'Skonwertowano {count} zdjęć na JPEG', other: 'Skonwertowano {count} zdjęcia na JPEG' },
     doneShrink: { one: 'Zmniejszono {count} zdjęcie', few: 'Zmniejszono {count} zdjęcia', many: 'Zmniejszono {count} zdjęć', other: 'Zmniejszono {count} zdjęcia' },
     saved: 'Zaoszczędzono {size}.',
+    grew: 'Pliki urosły o {size}.',
     unchanged: { one: '{count} zdjęcie pozostało bez zmian: nie byłoby mniejsze.', few: '{count} zdjęcia pozostały bez zmian: nie byłyby mniejsze.', many: '{count} zdjęć pozostało bez zmian: nie byłyby mniejsze.', other: '{count} zdjęcia pozostały bez zmian: nie byłyby mniejsze.' },
     skipped: { one: 'Pominięto {count} zdjęcie', few: 'Pominięto {count} zdjęcia', many: 'Pominięto {count} zdjęć', other: 'Pominięto {count} zdjęcia' },
     stopped: 'Zatrzymano przed końcem.',

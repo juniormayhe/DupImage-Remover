@@ -861,6 +861,7 @@ export const fr = {
     doneConvert: { one: '{count} photo convertie en JPEG', other: '{count} photos converties en JPEG' },
     doneShrink: { one: '{count} photo allégée', other: '{count} photos allégées' },
     saved: '{size} libérés.',
+    grew: 'Les fichiers ont grossi de {size}.',
     unchanged: { one: '{count} photo est restée telle quelle : elle ne serait pas plus légère.', other: '{count} photos sont restées telles quelles : elles ne seraient pas plus légères.' },
     skipped: { one: '{count} photo a été ignorée', other: '{count} photos ont été ignorées' },
     stopped: 'Arrêté avant la fin.',

@@ -863,6 +863,7 @@ export const sv: Catalogue<typeof fr> = {
     doneConvert: { one: '{count} foto konverterat till JPEG', other: '{count} foton konverterade till JPEG' },
     doneShrink: { one: '{count} foto krympt', other: '{count} foton krympta' },
     saved: '{size} sparat.',
+    grew: 'Filerna blev {size} större.',
     unchanged: { one: '{count} foto blev kvar som det var: det skulle inte bli mindre.', other: '{count} foton blev kvar som de var: de skulle inte bli mindre.' },
     skipped: { one: '{count} foto hoppades över', other: '{count} foton hoppades över' },
     stopped: 'Stoppat före slutet.',

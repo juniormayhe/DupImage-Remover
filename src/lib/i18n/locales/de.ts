@@ -863,6 +863,7 @@ export const de: Catalogue<typeof fr> = {
     doneConvert: { one: '{count} Foto in JPEG umgewandelt', other: '{count} Fotos in JPEG umgewandelt' },
     doneShrink: { one: '{count} Foto verkleinert', other: '{count} Fotos verkleinert' },
     saved: '{size} gespart.',
+    grew: 'Die Dateien sind um {size} größer geworden.',
     unchanged: { one: '{count} Foto blieb, wie es war: Es würde nicht kleiner.', other: '{count} Fotos blieben, wie sie waren: Sie würden nicht kleiner.' },
     skipped: { one: '{count} Foto wurde übersprungen', other: '{count} Fotos wurden übersprungen' },
     stopped: 'Vor dem Ende gestoppt.',
