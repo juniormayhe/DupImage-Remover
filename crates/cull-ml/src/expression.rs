@@ -76,7 +76,7 @@ pub(crate) fn input_points(landmarks: &[f32]) -> Option<[f32; 2 * SUBSET.len()]>
     Some(out)
 }
 
-/// The scores Pelli Instant keeps.
+/// The scores DupImg Remover keeps.
 pub(crate) fn expression_of(scores: &[f32]) -> Option<FaceExpression> {
     if scores.len() < OUTPUTS || scores.iter().any(|v| !v.is_finite()) {
         return None;
@@ -148,7 +148,7 @@ mod tests {
     /// the conversion: two real faces, ORT 1.31 CPU, max |diff| 2e-6).
     #[test]
     fn matches_the_reference_vectors() {
-        let dir = std::env::var_os("PELLI_CULL_MODELS")
+        let dir = std::env::var_os("DUPIMG_MODELS")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"));
         let Ok(Some(m)) = crate::manifest::load_verified(&dir, "face-blendshapes") else {

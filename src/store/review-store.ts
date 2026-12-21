@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { CullSettings, DecisionCounts, PhotoView, ProjectData, ProjectSummary, Reason, Scene, SimilarGroup, UserMark } from '@/lib/contract'
-import { api, toCullError } from '@/lib/api'
+import { api } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import { notify } from '@/lib/notify'
 import { playSound } from '@/lib/sound'
@@ -552,12 +552,7 @@ export const useReviewStore = create<ReviewState>((set, get) => {
         // Results only in other tabs (the review opens on "to review"): show them all.
         const counts = get().tabCounts
         if (counts[get().filters.tab] === 0 && counts.all > 0) update({ filters: { ...get().filters, tab: 'all' } })
-      } catch (error) {
-        // AI search is part of Plus in the engine: without it, the search just ends.
-        if (toCullError(error).code === 'plusRequired') {
-          set({ search: EMPTY_SEARCH })
-          return
-        }
+      } catch {
         set({ search: { ...get().search, status: 'error' } })
       }
     },

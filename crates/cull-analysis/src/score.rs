@@ -1,4 +1,4 @@
-//! Scoring and verdicts: the decision logic of Pelli Instant.
+//! Scoring and verdicts: the decision logic of DupImg Remover.
 //!
 //! Everything here is a pure function of the per-photo facts, the groups and
 //! the settings, cheap enough (≈1 ms for 5 000 photos) to be re-run live when

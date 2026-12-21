@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS kv (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
--- Photos already sent to a Pelli gallery (fingerprint of the primary file),
+-- Photos sent to a Pelli gallery by older versions (fingerprint of the primary file),
 -- so sending again only uploads what is new or changed.
 CREATE TABLE IF NOT EXISTS upload (
     project_id      TEXT NOT NULL,

@@ -195,3 +195,19 @@ mod tests {
         std::thread::spawn(|| drop(KeepAwake::new("test"))).join().unwrap();
     }
 }
+
+/// `macos`, `windows` or `linux` (`AppInfo.platform`).
+pub fn platform() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "macos"
+    } else if cfg!(target_os = "windows") {
+        "windows"
+    } else {
+        "linux"
+    }
+}
+
+/// `arm64` or `x64` (the architecture's Rust name otherwise).
+pub fn arch() -> &'static str {
+    cull_ml::arch()
+}

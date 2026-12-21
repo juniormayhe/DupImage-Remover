@@ -1,6 +1,6 @@
 # cull-ml
 
-Neural networks of Pelli Instant: faces, eye state, CLIP embeddings (similar
+Neural networks of DupImg Remover: faces, eye state, CLIP embeddings (similar
 shots, text search) and aesthetic score, run locally with ONNX Runtime
 through the [`ort`](https://crates.io/crates/ort) crate, on the CPU or a
 GPU (DirectML on Windows, CUDA on Linux; CoreML on request only: on Apple
@@ -339,8 +339,8 @@ libraries linked into the executable:
   missing/corrupt models, faces-only degradation, and on real photos
   (portraits open, closed eyes, landscapes without faces, burst vs unrelated
   similarity, text search ranking). Tests needing models or samples print
-  `SKIP` and pass when those are absent (`PELLI_CULL_MODELS`,
-  `PELLI_CULL_SAMPLES` override the folders).
+  `SKIP` and pass when those are absent (`DUPIMG_MODELS`,
+  `DUPIMG_SAMPLES` override the folders).
 - `cargo run --release -p cull-ml --example validate -- MODE …` with modes
   `faces`, `json`, `emb`, `similar`, `search "query"`, `bench THREADS
   ROUNDS`, `scale IOD,…` (eye state vs face size), `resize`.

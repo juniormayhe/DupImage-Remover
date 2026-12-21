@@ -1,14 +1,14 @@
 [package]
-name = "pelli-cull-app"
-description = "Pelli Instant desktop app (Tauri shell)"
+name = "dupimg-remover-app"
+description = "DupImg Remover desktop app (Tauri shell)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-default-run = "pelli-cull-app"
+default-run = "dupimg-remover-app"
 
 [lib]
-name = "pelli_cull_app_lib"
+name = "dupimg_remover_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -26,10 +26,8 @@ tauri-plugin-single-instance = "2.5"
 tauri-plugin-updater = "2"
 tauri-plugin-log = "2.10"
 percent-encoding = "2"
-whoami = "2"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
-keyring = { version = "3.6", features = ["apple-native", "windows-native"] }
 
 [features]
 # Hardware acceleration of the AI models (set by the release builds).

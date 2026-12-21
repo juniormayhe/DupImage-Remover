@@ -48,11 +48,10 @@ pub(crate) fn inside(root: &Path, file: &Path) -> bool {
 }
 
 impl Engine {
-    /// An analysis, upload or conversion of this project, or any export, is
+    /// An analysis or conversion of this project, or any export, is
     /// under way.
     pub(crate) fn job_running(&self, project_id: &str) -> bool {
         self.is_running(project_id)
-            || self.uploads.lock().contains_key(project_id)
             || self.transcodes.lock().contains_key(project_id)
             || self.exports.load(std::sync::atomic::Ordering::SeqCst) > 0
     }
@@ -154,9 +153,44 @@ pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
         .map_err(|e| std::io::Error::other(e.localizedDescription().to_string()))
 }
 
-#[cfg(all(not(target_os = "macos"), not(test)))]
+/// Windows: the Recycle Bin, so it can be restored. Where a drive has no
+/// Recycle Bin (some network or removable drives), Windows asks before
+/// deleting for good (`FOF_WANTNUKEWARNING`) instead of doing it silently.
+#[cfg(all(target_os = "windows", not(test)))]
+pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::{
+        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOF_WANTNUKEWARNING,
+        FO_DELETE, SHFILEOPSTRUCTW,
+    };
+    // A full path (the shell resolves no relative one), ended by two NULs.
+    let full = std::path::absolute(path)?;
+    let mut from: Vec<u16> = full.as_os_str().encode_wide().collect();
+    from.extend([0, 0]);
+    let mut op = SHFILEOPSTRUCTW {
+        hwnd: std::ptr::null_mut(),
+        wFunc: FO_DELETE,
+        pFrom: from.as_ptr(),
+        pTo: std::ptr::null(),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_SILENT | FOF_NOERRORUI) as u16,
+        fAnyOperationsAborted: 0,
+        hNameMappings: std::ptr::null_mut(),
+        lpszProgressTitle: std::ptr::null(),
+    };
+    // SAFETY: `op` and `from` live for the whole call; `from` is double-NUL terminated.
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code != 0 {
+        return Err(std::io::Error::other(format!("could not move to the Recycle Bin (error {code:#x})")));
+    }
+    if op.fAnyOperationsAborted != 0 {
+        return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "moving to the Recycle Bin was cancelled"));
+    }
+    Ok(())
+}
+
+#[cfg(all(not(any(target_os = "macos", target_os = "windows")), not(test)))]
 pub(crate) fn move_to_trash(_path: &Path) -> std::io::Result<()> {
-    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "moving to the Trash is only supported on macOS"))
+    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "moving to the Trash is only supported on macOS and Windows"))
 }
 
 /// Tests never touch the real Trash: files go to `<temp>/dupimg-test-trash`.

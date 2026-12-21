@@ -1,4 +1,4 @@
-//! Classic computer vision and decision logic of Pelli Instant.
+//! Classic computer vision and decision logic of DupImg Remover.
 //!
 //! No neural network here: these measures are cheap (a few ms per photo),
 //! deterministic and explainable, which is what lets the photographer trust
@@ -461,9 +461,9 @@ pub fn assess(photos: &[PhotoFacts<'_>], groups: &[SimilarGroup], settings: &Cul
 /// Who chose a rating, label or flag written to a sidecar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum XmpSource {
-    /// The photographer, in Pelli Instant: always written.
+    /// The photographer, in DupImg Remover: always written.
     Photographer,
-    /// Mapped from Pelli's decision: never replaces a value set in another
+    /// Mapped from the app's decision: never replaces a value set in another
     /// tool (see the `xmp` module docs).
     Decision,
 }
@@ -481,9 +481,9 @@ pub struct XmpPayload {
     /// Lightroom Classic's flag, `xmpDM:pick`: picked, rejected, or none.
     pub flag: Flag,
     /// [`XmpSource::Photographer`] when the photographer flagged the photo
-    /// (P or X) in Pelli Instant; it is also written as `pelli:Flag`.
+    /// (P or X) in DupImg Remover; it is also written as `pelli:Flag`.
     pub flag_source: XmpSource,
-    /// Pelli's own namespace (`pelli:`): score 0..100, verdict, reasons.
+    /// the app's own namespace (`pelli:`): score 0..100, verdict, reasons.
     pub assessment: Option<Assessment>,
 }
 
@@ -495,7 +495,7 @@ pub struct XmpPayload {
 /// `label_language`), Lightroom's flag (`xmpDM:pick`, `xmpDM:good`) and
 /// `pelli:*`; preserves every other existing element and attribute (develop
 /// settings, keywords…), and the rating, label and flag set in another tool
-/// unless the photographer chose them in Pelli. Atomic: write a temp file
+/// unless the photographer chose them in the app. Atomic: write a temp file
 /// then rename. Returns the sidecar path.
 ///
 /// See the `xmp` module docs for the exact rules (who owns the rating,

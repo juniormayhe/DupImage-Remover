@@ -96,7 +96,6 @@ fn full_workflow_without_models() {
         pack_dir: None,
         url_mapper: Arc::new(|p: &Path| format!("file://{}", p.display())),
         events: events.clone(),
-        secrets: None,
     })
     .unwrap();
     assert!(engine.models().is_none(), "no models: measures only");
@@ -110,9 +109,9 @@ fn full_workflow_without_models() {
     let names: Vec<String> = events.0.lock().clone();
     assert!(names.iter().any(|n| n == "analysis-photo"));
     assert_eq!(names.last().map(String::as_str), Some("analysis-done"));
-    // The statistics count it; their details are part of Plus.
+    // The statistics count it, details included.
     let stats = engine.stats_overview().unwrap();
-    assert_eq!((stats.photos, stats.shoots, stats.detail.is_none()), (8, 1, true));
+    assert_eq!((stats.photos, stats.shoots, stats.detail.is_some()), (8, 1, true));
 
     let data = engine.get_project(&project.id).unwrap();
     let by_name = |name: &str| data.photos.iter().find(|p| p.file_name == name).unwrap().clone();
@@ -199,7 +198,7 @@ fn full_workflow_without_models() {
                     include_jpeg: true,
                     keep_structure: false,
                 },
-                move_rejected: MoveRejectedOptions { enabled: true, folder_name: "_Rejets Pelli".into() },
+                move_rejected: MoveRejectedOptions { enabled: true, folder_name: "_Rejected".into() },
                 file_list: true,
             },
         )
@@ -216,7 +215,7 @@ fn full_workflow_without_models() {
     assert!(dest.join("IMG_0200.dng").exists() && dest.join("IMG_0200.jpg").exists());
     assert!(dest.join("IMG_0100.jpg").exists());
     // Rejects moved next to their folder, originals never deleted.
-    let rejects = shoot.join("_Rejets Pelli");
+    let rejects = shoot.join("_Rejected");
     assert!(rejects.join("IMG_0101.jpg").exists());
     let list = std::fs::read_to_string(report.file_list_path.unwrap()).unwrap();
     assert!(list.contains("IMG_0100"));
@@ -249,7 +248,6 @@ fn new_projects_start_from_the_default_criteria() {
         pack_dir: None,
         url_mapper: Arc::new(|p: &Path| format!("file://{}", p.display())),
         events: Arc::new(Recorder::default()),
-        secrets: None,
     };
     let engine = Engine::open(config()).unwrap();
     assert_eq!(engine.get_settings().cull, CullSettings::default());
@@ -298,7 +296,6 @@ fn engine_in(dir: &Path) -> Arc<Engine> {
         pack_dir: None,
         url_mapper: Arc::new(|p: &Path| format!("file://{}", p.display())),
         events: Arc::new(Recorder::default()),
-        secrets: None,
     })
     .unwrap()
 }
@@ -379,7 +376,6 @@ fn camera_ratings_become_the_photographers_marks() {
         pack_dir: None,
         url_mapper: Arc::new(|p: &Path| format!("file://{}", p.display())),
         events: events.clone(),
-        secrets: None,
     };
     let engine = Engine::open(config()).unwrap();
     let project = engine.open_folder(&shoot, true).unwrap();
@@ -422,7 +418,7 @@ fn camera_ratings_become_the_photographers_marks() {
             include_jpeg: true,
             keep_structure: false,
         },
-        move_rejected: MoveRejectedOptions { enabled: false, folder_name: "_Rejets Pelli".into() },
+        move_rejected: MoveRejectedOptions { enabled: false, folder_name: "_Rejected".into() },
         file_list: false,
     };
     assert_eq!(engine.export_project(&project.id, &xmp_only).unwrap().xmp_written, 1);
@@ -481,7 +477,7 @@ fn sidecars_speak_lightrooms_language_and_carry_its_flags() {
                  "label": { "selected": "green", "toReview": "yellow", "rejected": "red" }, "keepUserMarks": true },
         "copySelected": { "enabled": false, "destination": null, "includeRaw": true, "includeJpeg": true,
                           "keepStructure": false },
-        "moveRejected": { "enabled": false, "folderName": "_Rejets Pelli" },
+        "moveRejected": { "enabled": false, "folderName": "_Rejected" },
         "fileList": false
     }))
     .unwrap();
@@ -512,20 +508,20 @@ fn sidecars_speak_lightrooms_language_and_carry_its_flags() {
     ] {
         assert!(rejected.contains(part), "{part}: {rejected}");
     }
-    // The photographer's own flag in Pelli wins over Lightroom's; their
+    // The photographer's own flag in the app wins over Lightroom's; their
     // label from Lightroom stays.
     let third = read("IMG_0302.xmp");
     assert!(third.contains("xmp:Label=\"Client pick\"") && third.contains("xmpDM:pick=\"1\""), "{third}");
     assert_eq!(third.matches("xmlns:xmpDM").count(), 1, "{third}");
 
-    // Another language: Pelli's names are replaced, the photographer's stay.
+    // Another language: the app's names are replaced, the photographer's stay.
     options.xmp.label_language = Some(LabelLanguage::De);
     export(&options);
     assert!(read("IMG_0300.xmp").contains("xmp:Label=\"Grün\""));
     assert!(read("IMG_0301.xmp").contains("xmp:Label=\"Rot\""));
     assert!(read("IMG_0302.xmp").contains("xmp:Label=\"Client pick\""));
 
-    // Unflagged in Pelli: the decision is the AI's again, and so is the flag.
+    // Unflagged in the app: the decision is the AI's again, and so is the flag.
     let unflag = MarkPatch { flag: Some(Flag::None), rating: None, label: None };
     engine.set_marks(&project.id, &[id("IMG_0300.dng")], unflag).unwrap();
     export(&options);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUES, detectLanguage, LANGUAGES, translate } from './index'
+import { CATALOGUES, detectLanguage, LANGUAGES, setWindowsWords, translate } from './index'
 import type { MessageTree } from './types'
 
 function leaves(tree: MessageTree, prefix = ''): Map<string, string> {
@@ -32,7 +32,7 @@ describe('i18n', () => {
   it('is a real translation, not a copy of English', () => {
     for (const language of ['es', 'de', 'it', 'pt', 'nl', 'pl', 'sv'] as const) {
       expect(translate(language, 'review.tabs.selected')).not.toBe(translate('en', 'review.tabs.selected'))
-      expect(translate(language, 'plus.headline')).not.toBe(translate('en', 'plus.headline'))
+      expect(translate(language, 'onboarding.welcome.title')).not.toBe(translate('en', 'onboarding.welcome.title'))
     }
   })
 
@@ -43,7 +43,7 @@ describe('i18n', () => {
     expect(translate('en', 'common.photos', { count: 0 })).toBe('0 photos')
     expect(translate('de', 'common.photos', { count: 2 })).toMatch(/^2 /)
     expect(translate('en', 'marks.stars', { count: 0 })).toBe('No stars')
-    expect(translate('fr', 'plus.settings.buy', { price: '25 €' })).toBe('Passer à Plus — 25 €')
+    expect(translate('fr', 'export.cards.copySize', { size: '2 Go' })).toBe('2 Go à copier')
     expect(translate('en', 'home.seeAll', { count: 1284 })).toBe('See all (1,284)')
   })
 
@@ -61,5 +61,21 @@ describe('i18n', () => {
     expect(detectLanguage(['ja-JP', 'sv-SE'])).toBe('sv')
     expect(detectLanguage(['ja-JP'])).toBe('en')
     expect(detectLanguage([])).toBe('en')
+  })
+})
+
+describe('Windows words', () => {
+  it('say Recycle Bin on Windows and Trash on the Mac', () => {
+    try {
+      setWindowsWords(true)
+      expect(translate('en', 'cleanup.deleteConfirm')).toBe('Move to Recycle Bin')
+      expect(translate('en', 'cleanup.deleted', { count: 2 })).toBe('2 photos moved to the Recycle Bin')
+      expect(translate('pt', 'space.trashNote')).toContain('Lixeira')
+      // Languages with the same word on both keep their catalogue text.
+      expect(translate('fr', 'cleanup.deleteConfirm')).toContain('corbeille')
+    } finally {
+      setWindowsWords(false)
+    }
+    expect(translate('en', 'cleanup.deleteConfirm')).toBe('Move to Trash')
   })
 })

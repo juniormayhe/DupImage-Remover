@@ -43,7 +43,7 @@ struct BridgeHost {
 impl Host for BridgeHost {
     fn pick_folder(&self) -> Option<PathBuf> {
         // No native dialog from a terminal process: use a configured folder.
-        std::env::var("PELLI_CULL_PICK").ok().map(PathBuf::from)
+        std::env::var("DUPIMG_PICK").ok().map(PathBuf::from)
     }
     fn reveal(&self, path: &Path) -> EngineResult<()> {
         log::info!("reveal {}", path.display());
@@ -52,9 +52,6 @@ impl Host for BridgeHost {
     fn open_external(&self, url: &str) -> EngineResult<()> {
         log::info!("open {url}");
         Ok(())
-    }
-    fn device_name(&self) -> String {
-        std::env::var("HOSTNAME").unwrap_or_else(|_| "Pelli Instant (dev)".into())
     }
     fn allow_directory(&self, dir: &Path) {
         if let Ok(c) = std::fs::canonicalize(dir) {
@@ -82,7 +79,6 @@ pub fn serve(args: &Args) {
         format!("{base}/files?path={}", utf8_percent_encode(&p.to_string_lossy(), NON_ALPHANUMERIC))
     });
     let engine = crate::engine(args, mapper, Arc::new(BroadcastSink(tx.clone())), None);
-    engine.start_services();
     let host = Arc::new(BridgeHost { allowed: RwLock::new(Vec::new()) });
     let cache_dir = std::fs::canonicalize(engine.cache_dir()).unwrap_or_else(|_| engine.cache_dir().to_path_buf());
     let state = AppState { engine, host, events: tx, cache_dir };
@@ -97,7 +93,7 @@ pub fn serve(args: &Args) {
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
-        log::info!("Pelli Instant dev bridge on http://127.0.0.1:{port}");
+        log::info!("DupImg Remover dev bridge on http://127.0.0.1:{port}");
         axum::serve(listener, app).await.expect("server");
     });
 }

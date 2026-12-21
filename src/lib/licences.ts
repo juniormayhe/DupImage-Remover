@@ -1,5 +1,5 @@
 /**
- * Third-party models and software shipped with Pelli Instant (About page).
+ * Third-party models and software shipped with DupImg Remover (About page).
  * Keep the model entries in sync with `models/manifest.json`.
  */
 export interface Licence {
@@ -16,12 +16,6 @@ export const LICENCES: Licence[] = [
   { kind: 'model', name: 'MediaPipe Face Blendshapes V2 (eyes and expression)', author: 'Google, ONNX conversion by Pelli', licence: 'Apache-2.0', url: 'https://github.com/google-ai-edge/mediapipe' },
   { kind: 'model', name: 'CLIP ViT-B/32', author: 'OpenAI, ONNX by Xenova', licence: 'MIT', url: 'https://github.com/openai/CLIP' },
   { kind: 'model', name: 'LAION Aesthetic Predictor', author: 'LAION', licence: 'MIT', url: 'https://github.com/LAION-AI/aesthetic-predictor' },
-  // Maximum precision pack (downloaded on request).
-  { kind: 'model', name: 'CLIP ViT-L/14 (Maximum precision)', author: 'OpenAI, ONNX by Xenova', licence: 'MIT', url: 'https://github.com/openai/CLIP' },
-  { kind: 'model', name: 'LAION-Aesthetics Predictor V2 (Maximum precision)', author: 'Christoph Schuhmann (LAION)', licence: 'Apache-2.0', url: 'https://github.com/christophschuhmann/improved-aesthetic-predictor' },
-  { kind: 'model', name: 'DINOv2 ViT-B/14 (Maximum precision)', author: 'Meta AI, ONNX by onnx-community', licence: 'Apache-2.0', url: 'https://github.com/facebookresearch/dinov2' },
-  { kind: 'model', name: 'RF-DETR-Seg Small (Maximum precision)', author: 'Roboflow, ONNX conversion by Pelli', licence: 'Apache-2.0', url: 'https://github.com/roboflow/rf-detr' },
-  { kind: 'model', name: 'RetinaFace ResNet-50 (Maximum precision)', author: 'biubug6, ONNX conversion by Pelli', licence: 'MIT', url: 'https://github.com/biubug6/Pytorch_Retinaface' },
   { kind: 'software', name: 'ONNX Runtime', author: 'Microsoft', licence: 'MIT', url: 'https://github.com/microsoft/onnxruntime' },
   { kind: 'software', name: 'ort', author: 'pyke.io', licence: 'MIT / Apache-2.0', url: 'https://ort.pyke.io' },
   { kind: 'software', name: 'jpeg-encoder', author: 'Volker Ströbel. This software is based in part on the work of the Independent JPEG Group', licence: 'MIT / Apache-2.0, IJG', url: 'https://github.com/vstroebel/jpeg-encoder' },
@@ -43,13 +37,13 @@ export const LICENCES: Licence[] = [
     name: 'Welcome tour photos',
     author: 'Pexels: Andressa Chagas, Arina Krasnikova, Uday Ahir, Book Hut, Chris Shafer, Devyn Breslin, Dmitry Rodionov, Elizabeth Zernetska, Jessika Arraes, Lorenzo Castellino, Maddy Freddie, mehmetakifarts',
     licence: 'Pexels licence',
-    url: 'https://github.com/Synapsr/Pelli-Instant/blob/main/src/assets/onboarding/CREDITS.md',
+    url: 'https://github.com/juniormayhe/DupImage-Remover/blob/main/src/assets/onboarding/CREDITS.md',
   },
   {
     kind: 'voice',
     name: 'Welcome tour voice-over',
     author: 'ElevenLabs (Eleven v4): Hope, Victoria, Cristina, Carla Blum, Tiziana, Carla, Ruth, Marta, Malin',
     licence: 'ElevenLabs terms (commercial use)',
-    url: 'https://github.com/Synapsr/Pelli-Instant/blob/main/src/assets/onboarding/CREDITS.md',
+    url: 'https://github.com/juniormayhe/DupImage-Remover/blob/main/src/assets/onboarding/CREDITS.md',
   },
 ]

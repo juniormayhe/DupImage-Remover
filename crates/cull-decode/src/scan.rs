@@ -98,6 +98,7 @@ impl Walk<'_> {
                     && !self.skip_dir(&name)
                     && !is_hidden_entry(&entry)
                     && !path.join(crate::EXPORT_MARKER).exists()
+                    && !path.join(crate::LEGACY_EXPORT_MARKER).exists()
                 {
                     subdirs.push((name, path));
                 }

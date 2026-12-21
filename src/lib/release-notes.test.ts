@@ -5,11 +5,11 @@ import { releaseHighlights } from './release-notes'
 describe('releaseHighlights', () => {
   it('reads the English list, then the French one, as plain text', () => {
     expect(releaseHighlights(MOCK_UPDATE_NOTES, 'en')).toEqual([
-      'Send to a Pelli gallery straight from the export.',
+      'Convert to JPEG straight from the review.',
       'Faster grid on shoots of 5,000 photos.',
       'Fixes for Fujifilm RAF previews.',
     ])
-    expect(releaseHighlights(MOCK_UPDATE_NOTES, 'fr')[0]).toBe('Envoi vers une galerie Pelli, directement depuis l’export.')
+    expect(releaseHighlights(MOCK_UPDATE_NOTES, 'fr')[0]).toBe('Conversion en JPEG, directement depuis la revue.')
   })
 
   it('gives nothing for other languages, empty notes or notes without a list', () => {

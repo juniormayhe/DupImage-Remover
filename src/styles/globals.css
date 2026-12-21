@@ -165,7 +165,7 @@ img {
 }
 
 /*
- * Pelli charter (docs/specs/design-system-primary-gradients.md): one violet,
+ * Design charter (docs/specs/design-system-primary-gradients.md): one violet,
  * #5840f0, and its tints. No multi-hue gradients: surfaces are flat or nearly
  * flat, depth comes from hairline light rings, never from dark outlines.
  */
@@ -294,7 +294,7 @@ img {
 
 /*
  * Brand fills. `.btn-brand` is the one primary action of a screen: solid
- * Pelli violet, a light top edge, a soft violet lift. Pressed scale comes
+ * brand violet, a light top edge, a soft violet lift. Pressed scale comes
  * from HeroUI (data-pressed), hence `scale` in the transitions.
  */
 .brand-fill {

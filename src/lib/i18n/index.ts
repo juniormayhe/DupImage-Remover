@@ -16,7 +16,7 @@ export type TKey = MessageKey<typeof fr>
 export type Translate = (key: TKey, vars?: Vars) => string
 
 export const CATALOGUES: Record<Language, Messages> = { en, fr, es, de, it, pt, nl, pl, sv }
-/** The languages of Pelli, in Pelli's order. */
+/** The app's languages, in menu order. */
 export const LANGUAGES: Language[] = ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'sv']
 
 /** Each language in its own words, for the language menu. */
@@ -86,9 +86,42 @@ function numberFormat(language: Language): Intl.NumberFormat {
   return nf
 }
 
+/**
+ * Windows calls the Trash the Recycle Bin. Only the languages whose word
+ * differs from the Mac's are listed; the others say the same on both.
+ */
+const WINDOWS_WORDS: Partial<Record<Language, Record<string, MessageValue>>> = {
+  en: {
+    'cleanup.deleteTitle': { one: 'Move {count} rejected photo to the Recycle Bin?', other: 'Move {count} rejected photos to the Recycle Bin?' },
+    'cleanup.deleteBody':
+      'Photos marked Keep and photos to review stay. The RAW or JPEG twin and the .xmp file of each rejected photo go too. You can restore them from the Recycle Bin.',
+    'cleanup.deleteConfirm': 'Move to Recycle Bin',
+    'cleanup.deleted': { one: '{count} photo moved to the Recycle Bin', other: '{count} photos moved to the Recycle Bin' },
+    'space.trashNote': 'Originals go to the Recycle Bin, so you can restore them.',
+  },
+  pt: {
+    'cleanup.deleteTitle': { one: 'Mover {count} foto rejeitada para a Lixeira?', other: 'Mover {count} fotos rejeitadas para a Lixeira?' },
+    'cleanup.deleteBody':
+      'As fotos marcadas para manter e as a revisar ficam. O gêmeo RAW ou JPEG e o arquivo .xmp de cada foto rejeitada também vão. Você pode recuperá-las da Lixeira.',
+    'cleanup.deleteConfirm': 'Mover para a Lixeira',
+    'cleanup.deleted': { one: '{count} foto movida para a Lixeira', other: '{count} fotos movidas para a Lixeira' },
+    'space.trashNote': 'Os originais vão para a Lixeira, por isso pode recuperá-los.',
+  },
+}
+
+let windowsWords = false
+
+/** Use the Windows words (Recycle Bin). Set once the platform is known, before the first screen. */
+export function setWindowsWords(on: boolean): void {
+  windowsWords = on
+}
+
 /** Translates `key` in `language`; numbers in `vars` are formatted for the locale. */
 export function translate(language: Language, key: TKey, vars?: Vars): string {
-  let value = lookup(CATALOGUES[language] as unknown as MessageTree, key) ?? lookup(fr as unknown as MessageTree, key)
+  let value =
+    (windowsWords ? WINDOWS_WORDS[language]?.[key] : undefined) ??
+    lookup(CATALOGUES[language] as unknown as MessageTree, key) ??
+    lookup(fr as unknown as MessageTree, key)
   if (value === undefined) return key
   if (isPlural(value)) {
     const count = Number(vars?.count ?? 0)

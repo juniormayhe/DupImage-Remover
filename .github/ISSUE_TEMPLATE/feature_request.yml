@@ -1,19 +1,19 @@
 name: Suggest an improvement
-description: An idea to make Pelli Instant better.
+description: An idea to make DupImg Remover better.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Pelli Instant aims to stay quick and trustworthy, so the most useful suggestions start from a problem rather than a solution. Before asking for a new setting, ask whether a better default would do.
-        Please search the [existing issues](https://github.com/Synapsr/Pelli-Instant/issues) first.
+        DupImg Remover aims to stay quick and trustworthy, so the most useful suggestions start from a problem rather than a solution. Before asking for a new setting, ask whether a better default would do.
+        Please search the [existing issues](https://github.com/juniormayhe/DupImage-Remover/issues) first.
 
   - type: textarea
     id: problem
     attributes:
       label: What are you trying to do?
       description: The kind of shoot, the situation, and what gets in your way today.
-      placeholder: When I cull a concert, Pelli Instant …
+      placeholder: When I cull a concert, DupImg Remover …
     validations:
       required: true
 
@@ -21,7 +21,7 @@ body:
     id: idea
     attributes:
       label: What would help?
-      description: How you imagine Pelli Instant handling it. Rough is fine.
+      description: How you imagine DupImg Remover handling it. Rough is fine.
     validations:
       required: true
 
@@ -46,4 +46,4 @@ body:
     attributes:
       label: Contributing
       options:
-        - label: I'd like to work on this myself (see [docs/contributing.md](https://github.com/Synapsr/Pelli-Instant/blob/main/docs/contributing.md)).
+        - label: I'd like to work on this myself (see [docs/contributing.md](https://github.com/juniormayhe/DupImage-Remover/blob/main/docs/contributing.md)).

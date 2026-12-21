@@ -1,6 +1,6 @@
 # cull-analysis
 
-How Pelli Instant judges a photo: focus, motion blur, exposure, duplicates,
+How DupImg Remover judges a photo: focus, motion blur, exposure, duplicates,
 and the Keep / Maybe / Reject decision. Everything here is classic image
 analysis (no neural network): fast, deterministic and explainable. The face,
 eye and aesthetic models live in `cull-ml`. This crate only uses what they
@@ -15,7 +15,7 @@ help). The second part lists the exact rules and constants for developers.
 
 ### Focus: "is it sharp?"
 
-Pelli Instant looks at the **edges** in your photo (the border of an eyelid, a
+DupImg Remover looks at the **edges** in your photo (the border of an eyelid, a
 strand of hair, the edge of a glass) and measures **how wide they are**. A
 sharp edge goes from dark to light within a pixel or two. A blurred edge
 spreads over many pixels. This is measured on a 1024-pixel version of every
@@ -54,7 +54,7 @@ of neon signs is not mistaken for a sharp one.
 ### Motion blur: "did the camera move?"
 
 Camera shake and moving subjects smear edges in **one direction**: edges
-across the movement get wide, edges along it stay sharp. Pelli Instant compares
+across the movement get wide, edges along it stay sharp. DupImg Remover compares
 the edges of each direction with the perpendicular direction, across the
 whole frame and tile by tile. The direction must be consistent across the
 picture. If some parts of the photo are sharp in every direction, the camera
@@ -63,7 +63,7 @@ fur, fabric, wood) and is ignored.
 
 ### Exposure: "how many stops off?"
 
-Pelli Instant estimates **how many stops a photo is off**, not how far it is
+DupImg Remover estimates **how many stops a photo is off**, not how far it is
 from an average grey. Dark and bright photos made on purpose stay fine:
 
 * **Low key** (dark background, lit face, a stage in a spotlight, a black
@@ -167,7 +167,7 @@ instantly.
 
 ### Choosing what is checked
 
-Each thing Pelli Instant flags has its own switch, grouped as you look at a
+Each thing DupImg Remover flags has its own switch, grouped as you look at a
 photo: **sharpness** (blurry photos, motion blur, subject out of focus),
 **eyes** (closed eyes), **exposure** (underexposure, overexposure) and
 **similar photos** (keeping the best of each burst, with the number of
@@ -180,7 +180,7 @@ similar photos (one kept, the others to review) or, with them off too, keeps
 every copy.
 
 The defaults for new shoots are in **Settings › Analysis**. Before a shoot is
-analysed for the first time, Pelli Instant shows its criteria: sort with one
+analysed for the first time, DupImg Remover shows its criteria: sort with one
 click, or turn a check on or off for this shoot (and keep the change for the
 next ones if you like). In the review, the **Sensitivity** menu changes them
 for the shoot at any time: the decisions are recomputed instantly, your own
@@ -189,7 +189,7 @@ picks and rejects never move.
 ### Respect artistic blur
 
 For bokeh, a shallow depth of field, a blurred foreground and blur used on
-purpose. Pelli Instant judges a frame on its sharpest areas, but when the
+purpose. DupImg Remover judges a frame on its sharpest areas, but when the
 sharp area is tiny (a ring, an eye at f/1.4) the photo can still read as
 soft, and the AI cannot tell a focus you placed elsewhere on purpose from a
 missed one. So this option stays on the safe side and changes three things:
@@ -208,7 +208,7 @@ rejected when nothing in it is sharp: for such work, turn the blur checks off.
 
 ### Lightroom, Capture One, Bridge, darktable
 
-Pelli Instant writes your stars, colour label, Lightroom's Pick/Reject flag
+DupImg Remover writes your stars, colour label, Lightroom's Pick/Reject flag
 and its own verdict into the **XMP sidecar** next to each RAW
 (`IMG_0001.xmp`, or `IMG_0001.CR3.xmp` when that already exists). Every
 other setting in the file is kept exactly as it was: develop settings,

@@ -40,7 +40,7 @@ fn payload(flag: Flag, rating: i8, label: ColorLabel, a: Option<Assessment>) -> 
     }
 }
 
-/// Rating and label mapped from Pelli's decision, no flag.
+/// Rating and label mapped from the app's decision, no flag.
 fn decision(rating: i8, label: ColorLabel) -> XmpPayload {
     XmpPayload {
         rating_source: XmpSource::Decision,
@@ -49,7 +49,7 @@ fn decision(rating: i8, label: ColorLabel) -> XmpPayload {
     }
 }
 
-/// Lightroom's flag from Pelli's decision.
+/// Lightroom's flag from the app's decision.
 fn flagged(flag: Flag) -> XmpPayload {
     XmpPayload { flag, flag_source: XmpSource::Decision, ..decision(0, ColorLabel::None) }
 }
@@ -211,7 +211,7 @@ fn reject_flag_and_stars() {
     // A rating out of range is clamped.
     write_xmp_sidecar(&photo, &payload(Flag::Reject, -4, ColorLabel::None, None)).unwrap();
     assert_eq!(one(&props_of(&path), XMP, "Rating").as_deref(), Some("-1"));
-    // Unflagged, no stars: rating 0, and the flag Pelli wrote goes back to
+    // Unflagged, no stars: rating 0, and the flag the app wrote goes back to
     // none, the way Lightroom writes it (pick 0, no good).
     write_xmp_sidecar(&photo, &payload(Flag::None, 0, ColorLabel::None, None)).unwrap();
     let p = props_of(&path);
@@ -335,7 +335,7 @@ fn a_decision_never_replaces_lightroom_rating_and_label() {
     let p = xmp_properties(&std::fs::read(dir.path().join("IMG_0001.xmp")).unwrap()).unwrap();
     assert_eq!(one(&p, XMP, "Rating").as_deref(), Some("3"));
     assert_eq!(one(&p, XMP, "Label").as_deref(), Some("Green"));
-    assert_eq!((one(&p, PELLI, "Rating"), one(&p, PELLI, "Label")), (None, None), "nothing written by Pelli");
+    assert_eq!((one(&p, PELLI, "Rating"), one(&p, PELLI, "Label")), (None, None), "nothing written by the app");
     assert_eq!(one(&p, PELLI, "Verdict").as_deref(), Some("keep"));
     // Nor Capture One's, in element form.
     let photo = setup(dir.path(), "IMG_0001.xmp", &fixture("capture-one.xmp"));
@@ -343,7 +343,7 @@ fn a_decision_never_replaces_lightroom_rating_and_label() {
     let p = xmp_properties(&std::fs::read(dir.path().join("IMG_0001.xmp")).unwrap()).unwrap();
     assert_eq!((one(&p, XMP, "Rating").as_deref(), one(&p, XMP, "Label").as_deref()), (Some("4"), Some("Red")));
 
-    // The photographer's own choice in Pelli wins.
+    // The photographer's own choice in the app wins.
     let photo = setup(dir.path(), "IMG_0001.xmp", &fixture("lightroom-classic.xmp"));
     let mut own = decision(5, ColorLabel::Green);
     own.rating_source = XmpSource::Photographer;
@@ -370,12 +370,12 @@ fn values_pelli_wrote_follow_the_decision() {
     let p = props();
     assert_eq!((one(&p, XMP, "Rating").as_deref(), one(&p, XMP, "Label").as_deref()), (Some("3"), Some("Green")));
     assert_eq!((one(&p, PELLI, "Rating").as_deref(), one(&p, PELLI, "Label").as_deref()), (Some("3"), Some("green")));
-    // Re-export after another decision: Pelli's values are updated.
+    // Re-export after another decision: the app's values are updated.
     write_xmp_sidecar(&photo, &decision(2, ColorLabel::Yellow)).unwrap();
     let p = props();
     assert_eq!((one(&p, XMP, "Rating").as_deref(), one(&p, XMP, "Label").as_deref()), (Some("2"), Some("Yellow")));
     assert_eq!(one(&p, PELLI, "Rating").as_deref(), Some("2"));
-    // A decision without label removes the one Pelli wrote.
+    // A decision without label removes the one the app wrote.
     write_xmp_sidecar(&photo, &decision(2, ColorLabel::None)).unwrap();
     let p = props();
     assert_eq!((one(&p, XMP, "Label"), one(&p, PELLI, "Label")), (None, None));
@@ -442,7 +442,7 @@ fn labels_are_written_in_lightrooms_language() {
     let first = std::fs::read(&path).unwrap();
     write_xmp_sidecar(&photo, &in_language(LabelLanguage::Fr, 3, ColorLabel::Green)).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), first);
-    // Another language later: Pelli's label, in French, is Pelli's still.
+    // Another language later: the app's label, in French, is the app's still.
     write_xmp_sidecar(&photo, &in_language(LabelLanguage::De, 3, ColorLabel::Green)).unwrap();
     assert_eq!(one(&props_of(&path), XMP, "Label").as_deref(), Some("Grün"));
     write_xmp_sidecar(&photo, &in_language(LabelLanguage::Pl, 3, ColorLabel::Yellow)).unwrap();
@@ -452,7 +452,7 @@ fn labels_are_written_in_lightrooms_language() {
     let p = props_of(&path);
     assert_eq!((one(&p, XMP, "Label"), one(&p, PELLI, "Label")), (None, None));
 
-    // The photographer's own label in Pelli is written in the language too.
+    // The photographer's own label in the app is written in the language too.
     let own =
         XmpPayload { label_source: XmpSource::Photographer, ..in_language(LabelLanguage::Nl, 0, ColorLabel::Purple) };
     write_xmp_sidecar(&photo, &own).unwrap();
@@ -485,18 +485,18 @@ fn labels_that_are_not_pellis_are_kept() {
         write_xmp_sidecar(&photo, &payload).unwrap();
         one(&props_of(&dir.path().join("IMG_0001.xmp")), XMP, "Label")
     };
-    // Set in Lightroom before Pelli, whatever the text: a colour of a French
+    // Set in Lightroom before the app, whatever the text: a colour of a French
     // Lightroom, a custom label set's name.
     assert_eq!(label_after(sidecar("Rouge", ""), fr(ColorLabel::Green)).as_deref(), Some("Rouge"));
     assert_eq!(label_after(sidecar("Client pick", ""), fr(ColorLabel::Green)).as_deref(), Some("Client pick"));
-    // Changed in Lightroom after Pelli: another colour, or other text.
+    // Changed in Lightroom after the app: another colour, or other text.
     let pellis = " pelli:Label=\"green\"";
     assert_eq!(label_after(sidecar("Bleu", pellis), fr(ColorLabel::Yellow)).as_deref(), Some("Bleu"));
     assert_eq!(label_after(sidecar("Client pick", pellis), fr(ColorLabel::Yellow)).as_deref(), Some("Client pick"));
     assert_eq!(label_after(sidecar("Client pick", pellis), fr(ColorLabel::None)).as_deref(), Some("Client pick"));
-    // Still Pelli's green, in Italian: replaced.
+    // Still the app's green, in Italian: replaced.
     assert_eq!(label_after(sidecar("Verde", pellis), fr(ColorLabel::Yellow)).as_deref(), Some("Jaune"));
-    // The photographer's own label in Pelli wins over Lightroom's.
+    // The photographer's own label in the app wins over Lightroom's.
     let own = XmpPayload { label_source: XmpSource::Photographer, ..fr(ColorLabel::Blue) };
     assert_eq!(label_after(sidecar("Client pick", ""), own).as_deref(), Some("Bleu"));
 }
@@ -513,7 +513,7 @@ fn lightroom_flags_follow_the_ownership_rule() {
     let p = props_of(&path);
     assert_eq!(flag_of(&p), some("-1", Some("false")));
     assert_eq!((one(&p, PELLI, "Pick").as_deref(), one(&p, PELLI, "Flag")), (Some("-1"), None), "no own flag");
-    // Another decision: Pelli's flag follows it.
+    // Another decision: the app's flag follows it.
     write_xmp_sidecar(&photo, &flagged(Flag::Pick)).unwrap();
     assert_eq!(flag_of(&props_of(&path)), some("1", Some("true")));
     // To review: back to none, the way Lightroom writes it.
@@ -527,14 +527,14 @@ fn lightroom_flags_follow_the_ownership_rule() {
     write_xmp_sidecar(&photo, &flagged(Flag::Pick)).unwrap();
     write_xmp_sidecar(&photo, &flagged(Flag::None)).unwrap();
     assert_eq!(flag_of(&props_of(&path)), some("-1", Some("false")));
-    // Unless they flag it in Pelli Instant: their own flag always wins.
+    // Unless they flag it in DupImg Remover: their own flag always wins.
     let own = XmpPayload { flag_source: XmpSource::Photographer, ..flagged(Flag::Pick) };
     write_xmp_sidecar(&photo, &own).unwrap();
     let p = props_of(&path);
     assert_eq!(flag_of(&p), some("1", Some("true")));
     assert_eq!(one(&p, PELLI, "Flag").as_deref(), Some("pick"));
 
-    // Sidecars Lightroom wrote before Pelli.
+    // Sidecars Lightroom wrote before the app.
     let lightroom = |attrs: &str| {
         format!(
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:xmpDM=\"http://ns.adobe.com/xmp/1.0/DynamicMedia/\"{attrs}/></rdf:RDF>"
@@ -554,11 +554,11 @@ fn lightroom_flags_follow_the_ownership_rule() {
     assert_eq!(flag_after(lightroom(" xmpDM:pick=\"0\""), flagged(Flag::Pick)), some("1", Some("true")));
     // Picked in Lightroom desktop (good only): kept, nothing added.
     assert_eq!(flag_after(lightroom(" xmpDM:good=\"True\""), flagged(Flag::Reject)), (None, Some("True".into())));
-    // To review, on a sidecar Pelli never flagged: nothing written.
+    // To review, on a sidecar the app never flagged: nothing written.
     assert_eq!(flag_after(lightroom(""), flagged(Flag::None)), (None, None));
     let p = props_of(&dir.path().join("IMG_0001.xmp"));
     assert_eq!(one(&p, PELLI, "Pick"), None);
-    // The photographer's reject in Pelli replaces Lightroom's pick.
+    // The photographer's reject in the app replaces Lightroom's pick.
     let own = XmpPayload { flag_source: XmpSource::Photographer, ..flagged(Flag::Reject) };
     assert_eq!(flag_after(lightroom(" xmpDM:pick=\"1\" xmpDM:good=\"true\""), own), some("-1", Some("false")));
 }

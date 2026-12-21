@@ -73,7 +73,7 @@ function Marks({ decision, at }: { decision: FinalDecision; at: number }) {
 
 /**
  * Export step: a photo library window where, photo after photo, the stars,
- * reject flags and colour labels written by Pelli Instant appear, as
+ * reject flags and colour labels written by DupImg Remover appear, as
  * Lightroom, Capture One or Bridge show them.
  */
 export function ExportVisual() {

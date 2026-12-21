@@ -21,11 +21,7 @@ function UnlimitedOrb() {
   )
 }
 
-/**
- * Last step of the welcome: ready to drop a first shoot. The anonymous
- * statistics are not asked here: they are explained and switched off in
- * Settings › Privacy.
- */
+/** Last step of the welcome: ready to drop a first shoot. */
 export function ReadyStep() {
   const t = useT()
   return <Scene visualClassName="h-[210px] short:h-[160px]" visual={<UnlimitedOrb />} title={t('onboarding.ready.title')} body={t('onboarding.ready.body')} />

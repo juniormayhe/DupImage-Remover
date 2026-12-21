@@ -165,7 +165,7 @@ jobs:
         run: |
           set -euo pipefail
           official=false
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REPOSITORY" = "Synapsr/Pelli-Instant" ]; then
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${{ vars.REQUIRE_SIGNING }}" = "true" ]; then
             official=true
           fi
           if [ -z "${APPLE_CERTIFICATE:-}" ]; then
@@ -177,8 +177,8 @@ jobs:
             exit 0
           fi
           {
-            printf 'APPLE_CERTIFICATE<<__PELLI_EOF__\n%s\n__PELLI_EOF__\n' "$APPLE_CERTIFICATE"
-            printf 'APPLE_CERTIFICATE_PASSWORD<<__PELLI_EOF__\n%s\n__PELLI_EOF__\n' "$APPLE_CERTIFICATE_PASSWORD"
+            printf 'APPLE_CERTIFICATE<<__SECRET_EOF__\n%s\n__SECRET_EOF__\n' "$APPLE_CERTIFICATE"
+            printf 'APPLE_CERTIFICATE_PASSWORD<<__SECRET_EOF__\n%s\n__SECRET_EOF__\n' "$APPLE_CERTIFICATE_PASSWORD"
           } >> "$GITHUB_ENV"
           echo "::notice::Developer ID signing enabled."
 
@@ -209,7 +209,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "::notice::Notarization enabled."
 
-      # The in-app updater only installs bundles signed with Pelli Instant's
+      # The in-app updater only installs bundles signed with this app's
       # key (its public half is in src-tauri/tauri.conf.json). Exported only
       # when set: a fork builds without the update bundles instead of failing.
       - name: Stage the updater signing key
@@ -220,18 +220,18 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REPOSITORY" = "Synapsr/Pelli-Instant" ]; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${{ vars.REQUIRE_SIGNING }}" = "true" ]; then
               echo "::error::A release needs the updater signing key (see docs/contributing.md)."
               exit 1
             fi
             echo "::warning::No updater signing key: building without update bundles."
             printf '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/no-updater.json"
-            echo "PELLI_NO_UPDATER_CONFIG=--config $RUNNER_TEMP/no-updater.json" >> "$GITHUB_ENV"
+            echo "NO_UPDATER_CONFIG=--config $RUNNER_TEMP/no-updater.json" >> "$GITHUB_ENV"
             exit 0
           fi
           {
-            printf 'TAURI_SIGNING_PRIVATE_KEY<<__PELLI_EOF__\n%s\n__PELLI_EOF__\n' "$TAURI_SIGNING_PRIVATE_KEY"
-            printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD<<__PELLI_EOF__\n%s\n__PELLI_EOF__\n' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
+            printf 'TAURI_SIGNING_PRIVATE_KEY<<__SECRET_EOF__\n%s\n__SECRET_EOF__\n' "$TAURI_SIGNING_PRIVATE_KEY"
+            printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD<<__SECRET_EOF__\n%s\n__SECRET_EOF__\n' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
           echo "::notice::Update bundles will be signed."
 
@@ -243,7 +243,7 @@ jobs:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: |
           set -euo pipefail
-          pnpm tauri build ${{ matrix.config }} ${PELLI_NO_UPDATER_CONFIG:-} \
+          pnpm tauri build ${{ matrix.config }} ${NO_UPDATER_CONFIG:-} \
             --target ${{ matrix.target }} --features ${{ matrix.features }}
 
       # Nothing is published unless Apple accepted the build and the ticket is
@@ -289,7 +289,7 @@ jobs:
               ;;
           esac
 
-      # Stable names: the Pelli dashboard links to
+      # Stable names: download links point to
       # releases/latest/download/<name>, and the updater's latest.json to this
       # release's own files.
       - name: Stable names and checksums
@@ -305,15 +305,15 @@ jobs:
             cp "$found" "out/$3"
           }
           if [ "$RUNNER_OS" = "macOS" ]; then
-            take '*.dmg' dmg PelliInstant-macos-arm64.dmg
-            if [ -z "${PELLI_NO_UPDATER_CONFIG:-}" ]; then
-              take '*.app.tar.gz' macos PelliInstant-macos-arm64.app.tar.gz
-              take '*.app.tar.gz.sig' macos PelliInstant-macos-arm64.app.tar.gz.sig
+            take '*.dmg' dmg DupImg-Remover-macos-arm64.dmg
+            if [ -z "${NO_UPDATER_CONFIG:-}" ]; then
+              take '*.app.tar.gz' macos DupImg-Remover-macos-arm64.app.tar.gz
+              take '*.app.tar.gz.sig' macos DupImg-Remover-macos-arm64.app.tar.gz.sig
             fi
           else
-            take '*-setup.exe' nsis PelliInstant-windows-x64-setup.exe
-            if [ -z "${PELLI_NO_UPDATER_CONFIG:-}" ]; then
-              take '*-setup.exe.sig' nsis PelliInstant-windows-x64-setup.exe.sig
+            take '*-setup.exe' nsis DupImg-Remover-windows-x64-setup.exe
+            if [ -z "${NO_UPDATER_CONFIG:-}" ]; then
+              take '*-setup.exe.sig' nsis DupImg-Remover-windows-x64-setup.exe.sig
             fi
           fi
           cd out
@@ -330,7 +330,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PelliInstant-${{ matrix.name }}
+          name: DupImg-Remover-${{ matrix.name }}
           path: out/*
           if-no-files-found: error
           retention-days: 14
@@ -376,22 +376,26 @@ jobs:
           fi
           cat dist/release-notes.md
 
-      # What installed copies of Pelli Instant read to find this release:
-      # https://github.com/Synapsr/Pelli-Instant/releases/latest/download/latest.json
+      # What installed copies read to find this release:
+      # https://github.com/juniormayhe/DupImage-Remover/releases/latest/download/latest.json
       # Each platform points at this release's own files, so an update never
       # mixes versions.
       - name: Generate latest.json
         working-directory: dist
         run: |
           set -euo pipefail
+          if [ ! -e DupImg-Remover-macos-arm64.app.tar.gz.sig ] || [ ! -e DupImg-Remover-windows-x64-setup.exe.sig ]; then
+            echo "::notice::No signed update bundles (no updater key): no latest.json."
+            exit 0
+          fi
           tag="${GITHUB_REF_NAME}"
           base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}"
           entry() {
             jq -n --arg url "$base/$1" --rawfile signature "$1.sig" \
               '{signature: ($signature | rtrimstr("\n")), url: $url}'
           }
-          mac=$(entry PelliInstant-macos-arm64.app.tar.gz)
-          win=$(entry PelliInstant-windows-x64-setup.exe)
+          mac=$(entry DupImg-Remover-macos-arm64.app.tar.gz)
+          win=$(entry DupImg-Remover-windows-x64-setup.exe)
           jq -n \
             --arg version "${tag#v}" \
             --rawfile notes release-notes.md \
@@ -416,13 +420,18 @@ jobs:
         working-directory: dist
         run: |
           set -euo pipefail
-          sha256sum PelliInstant-macos-arm64.dmg PelliInstant-windows-x64-setup.exe \
-            PelliInstant-macos-arm64.app.tar.gz PelliInstant-macos-arm64.app.tar.gz.sig \
-            PelliInstant-windows-x64-setup.exe.sig latest.json > SHA256SUMS
+          # The update bundles and latest.json exist only with the updater key.
+          files=()
+          for f in DupImg-Remover-macos-arm64.dmg DupImg-Remover-windows-x64-setup.exe \
+            DupImg-Remover-macos-arm64.app.tar.gz DupImg-Remover-macos-arm64.app.tar.gz.sig \
+            DupImg-Remover-windows-x64-setup.exe.sig latest.json; do
+            [ -e "$f" ] && files+=("$f")
+          done
+          sha256sum "${files[@]}" > SHA256SUMS
           cat SHA256SUMS
 
       # Ties every file to this workflow run and commit:
-      #   gh attestation verify <file> --repo Synapsr/Pelli-Instant
+      #   gh attestation verify <file> --repo juniormayhe/DupImage-Remover
       - uses: actions/attest-build-provenance@v4
         with:
           subject-checksums: dist/SHA256SUMS
@@ -431,18 +440,18 @@ jobs:
       # releases/latest, which the download links and the updater read.
       - uses: softprops/action-gh-release@v2
         with:
-          name: Pelli Instant ${{ github.ref_name }}
+          name: DupImg Remover ${{ github.ref_name }}
           body_path: dist/release-notes.md
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}
           files: |
-            dist/PelliInstant-macos-arm64.dmg
-            dist/PelliInstant-macos-arm64.dmg.sha256
-            dist/PelliInstant-macos-arm64.app.tar.gz
-            dist/PelliInstant-macos-arm64.app.tar.gz.sig
-            dist/PelliInstant-windows-x64-setup.exe
-            dist/PelliInstant-windows-x64-setup.exe.sha256
-            dist/PelliInstant-windows-x64-setup.exe.sig
+            dist/DupImg-Remover-macos-arm64.dmg
+            dist/DupImg-Remover-macos-arm64.dmg.sha256
+            dist/DupImg-Remover-macos-arm64.app.tar.gz
+            dist/DupImg-Remover-macos-arm64.app.tar.gz.sig
+            dist/DupImg-Remover-windows-x64-setup.exe
+            dist/DupImg-Remover-windows-x64-setup.exe.sha256
+            dist/DupImg-Remover-windows-x64-setup.exe.sig
             dist/latest.json
             dist/SHA256SUMS

@@ -7,7 +7,6 @@ import { api } from '@/lib/api'
 import type { StatsOverview } from '@/lib/contract'
 import { useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
-import { usePlusStore } from '@/store/plus-store'
 import { EASE, Reveal } from './parts'
 import { SpaceTile, StatsDetailView, TotalTiles } from './StatsDetail'
 
@@ -19,12 +18,10 @@ const FADE = {
 
 /**
  * Statistics across every shoot, from the home screen. Computed by the engine
- * on this computer and never sent; the details are part of Plus, the free
- * version sees its totals. Escape or Back returns.
+ * on this computer and never sent. Escape or Back returns.
  */
 export function StatsView({ onBack }: { onBack: () => void }) {
   const t = useT()
-  const plus = usePlusStore((s) => s.status.active)
   const [stats, setStats] = useState<StatsOverview | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -37,10 +34,9 @@ export function StatsView({ onBack }: { onBack: () => void }) {
     }
   }, [])
 
-  // Again when Plus arrives or leaves.
   useEffect(() => {
     void load()
-  }, [load, plus])
+  }, [load])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

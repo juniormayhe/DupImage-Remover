@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { api } from '@/lib/api'
 import { useT } from '@/lib/i18n'
 import { notify } from '@/lib/notify'
+import { isMac } from '@/lib/platform'
 import { toCullError } from '@/lib/api/errors'
 
 /**
@@ -63,7 +64,7 @@ export function PhotoContextMenu({
   const items = [
     ...extra.map((item) => ({ key: item.key, icon: item.icon, label: item.label, onClick: () => { setAt(null); item.onSelect() } })),
     { key: 'open', icon: <AppWindow className="size-4" />, label: t('loupe.openDefault'), onClick: () => run((p, id) => api().openPhoto(p, id)) },
-    { key: 'reveal', icon: <FolderSearch className="size-4" />, label: t('loupe.showInFinder'), onClick: () => run((p, id) => api().revealPhoto(p, id)) },
+    { key: 'reveal', icon: <FolderSearch className="size-4" />, label: isMac() ? t('loupe.showInFinder') : t('common.revealInExplorer'), onClick: () => run((p, id) => api().revealPhoto(p, id)) },
   ]
 
   return (

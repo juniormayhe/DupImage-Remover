@@ -11,7 +11,7 @@ import { changedShare, monthWindow, photosPerSecond, rejectionRows, share, SHOOT
 import { useAppStore } from '@/store/app-store'
 import { Card, DecisionBar, DecisionCountsRow, Meter, MonthChart, Muted, percent, Reveal, Tile } from './parts'
 
-/** Every statistic, with Plus. `onOpen` opens a shoot of the table. */
+/** Every statistic. `onOpen` opens a shoot of the table. */
 export function StatsDetailView({ stats, detail, onOpen }: { stats: StatsOverview; detail: StatsDetail; onOpen: (projectId: string) => void }) {
   const t = useT()
   const bars = useMemo(() => monthWindow(detail.months), [detail.months])

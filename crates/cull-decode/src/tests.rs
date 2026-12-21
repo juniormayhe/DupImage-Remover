@@ -690,8 +690,8 @@ fn scan_never_escapes_through_symlinks() {
 fn scan_skips_folders_filled_by_the_export() {
     let dir = TempDir::new("exported");
     dir.write("IMG_1.CR3", b"x");
-    dir.write("_Rejets Pelli/IMG_2.CR3", b"x");
-    dir.write(&format!("_Rejets Pelli/{EXPORT_MARKER}"), b"");
+    dir.write("_Rejected/IMG_2.CR3", b"x");
+    dir.write(&format!("_Rejected/{EXPORT_MARKER}"), b"");
     dir.write("Selects/IMG_1.CR3", b"x");
     dir.write(&format!("Selects/{EXPORT_MARKER}"), b"");
     dir.write("Selects/Day 2/IMG_3.CR3", b"x");

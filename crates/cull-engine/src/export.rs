@@ -14,14 +14,14 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Name of the selection list written at the project root.
-pub const FILE_LIST_NAME: &str = "Pelli-selection.txt";
+pub const FILE_LIST_NAME: &str = "DupImg-selection.txt";
 /// Largest modification-time difference of an earlier copy: FAT and exFAT
 /// disks keep it to 2 s.
 const MTIME_TOLERANCE: Duration = Duration::from_secs(2);
 
 impl Engine {
     pub fn export_project(&self, project_id: &str, opts: &ExportOptions) -> Result<ExportReport> {
-        let _awake = crate::system::KeepAwake::new("Pelli Instant: exporting photos");
+        let _awake = crate::system::KeepAwake::new("DupImg Remover: exporting photos");
         let _export = crate::Counted::new(&self.exports);
         let project = self.project_row(project_id)?;
         let state = self.state(project_id)?;
@@ -53,7 +53,7 @@ impl Engine {
                 .label_language
                 .unwrap_or_else(|| LabelLanguage::from_code(&self.language()).unwrap_or_default());
             for (asset, decision, mark, assessment) in items.iter().filter(|i| i.0.primary.kind == FileKind::Raw) {
-                // Stars, label and flag set in Pelli are the photographer's;
+                // Stars, label and flag set in the app are the photographer's;
                 // the others come from the decision and never replace those
                 // of another tool.
                 let use_user = opts.xmp.keep_user_marks;
@@ -152,15 +152,6 @@ impl Engine {
                 Err(e) => fail(&mut report, "", e.to_string()),
             }
         }
-        self.track(
-            "export_completed",
-            serde_json::json!({
-                "photos": items.len(),
-                "xmp": opts.xmp.enabled,
-                "copied": opts.copy_selected.enabled,
-                "moved": opts.move_rejected.enabled,
-            }),
-        );
         Ok(report)
     }
 
@@ -199,7 +190,7 @@ fn sanitize_folder_name(name: &str) -> String {
         .collect();
     let cleaned = cleaned.trim_matches('.').trim().to_string();
     if cleaned.is_empty() {
-        "_Rejets Pelli".to_string()
+        "_Rejected".to_string()
     } else {
         cleaned
     }
@@ -221,7 +212,7 @@ fn export_folder(dir: &Path) -> Result<()> {
         const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
         file.attributes(FILE_ATTRIBUTE_HIDDEN);
     }
-    let text = "Folder filled by Pelli Instant: its analyses never import these photos again.\n\
+    let text = "Folder filled by DupImg Remover: its analyses never import these photos again.\n\
                 Delete this file to analyse them.\n";
     file.open(&marker)
         .and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes()))
@@ -303,7 +294,7 @@ fn copy_photo(media: &[PathBuf], sidecar: Option<&Path>, stem: &str, dir: &Path)
 /// photo's name.
 fn copy_atomic(src: &Path, target: &Path) -> Result<()> {
     let name = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let tmp = target.with_file_name(format!(".{name}.pelli-tmp"));
+    let tmp = target.with_file_name(format!(".{name}.dupimg-tmp"));
     let result = (|| {
         std::fs::copy(src, &tmp)?;
         if let Ok(modified) = std::fs::metadata(src)?.modified() {
@@ -397,7 +388,7 @@ mod tests {
     #[test]
     fn folder_names() {
         assert_eq!(sanitize_folder_name("  ../Rejets:2 "), "-Rejets-2");
-        assert_eq!(sanitize_folder_name(""), "_Rejets Pelli");
+        assert_eq!(sanitize_folder_name(""), "_Rejected");
     }
 
     fn write(path: &Path, data: &[u8]) -> PathBuf {

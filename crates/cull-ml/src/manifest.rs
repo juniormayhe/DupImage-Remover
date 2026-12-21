@@ -50,7 +50,7 @@ pub(crate) struct ModelEntry {
     #[serde(default)]
     pub required: bool,
     /// `default` (shipped with the app), `gpu`, `maximum` (optional pack,
-    /// without URL: Pelli hands them out to Pelli Instant Plus).
+    /// without URL: Pelli hands them out to Plus).
     pub bundle: String,
     /// Processor architecture the model is for (`arm64`, `x64`, the names
     /// of [`arch`]); every architecture when absent. A model whose results

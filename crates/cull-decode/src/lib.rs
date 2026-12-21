@@ -54,7 +54,10 @@ pub type Result<T> = std::result::Result<T, DecodeError>;
 /// File the export leaves in the folders it fills (rejects folders, copy of
 /// the selection): the scan never walks into a sub-folder holding it, so
 /// exported photos are not imported again.
-pub const EXPORT_MARKER: &str = ".pelli-instant-export";
+pub const EXPORT_MARKER: &str = ".dupimg-export";
+/// The marker of folders exported by Pelli Instant, the app this one comes
+/// from: still skipped.
+pub const LEGACY_EXPORT_MARKER: &str = ".pelli-instant-export";
 
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
@@ -71,7 +74,7 @@ impl Default for ScanOptions {
         ScanOptions {
             recursive: true,
             pair_raw_jpeg: true,
-            skip_dir_prefixes: vec!["_pelli".into(), ".".into(), "@eadir".into()],
+            skip_dir_prefixes: vec!["_dupimg".into(), "_pelli".into(), ".".into(), "@eadir".into()],
         }
     }
 }
@@ -157,7 +160,7 @@ pub fn load_preview(file: &SourceFile, min_long_edge: u32) -> Result<DecodedPrev
 
 /// Bytes of the best full-quality JPEG for this file, without re-encoding:
 /// the file itself for a JPEG, the largest embedded JPEG for a RAW, or a
-/// quality-92 re-encode for PNG/TIFF. Used to send photos to a Pelli gallery
+/// quality-92 re-encode for PNG/TIFF. Used to send photos to a viewer
 /// and for the full-screen loupe. The EXIF orientation is NOT applied (the
 /// returned JPEG keeps or gains an orientation tag so viewers rotate it).
 ///

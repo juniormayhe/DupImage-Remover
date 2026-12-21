@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
  * library): it breathes slowly, and reaches for the pointer like a drop
  * drawn by a magnet. Shape: a sphere displaced by slow interfering waves,
  * smoothly merged with a small "satellite" sphere that springs towards the
- * pointer. Colours: Pelli violet only (#5840f0 and its tints).
+ * pointer. Colours: brand violet only (#5840f0 and its tints).
  *
  * Coordinates: the canvas spans [-1, 1] world units and the sphere radius
  * is ORB_RADIUS of that: the canvas is larger than the orb (size / 0.42) so

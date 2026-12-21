@@ -379,8 +379,6 @@ const SHOWN_REASONS: Reason[] = ['blurry', 'motionBlur', 'eyesClosed', 'underexp
 function RunningText() {
   const t = useT()
   const progress = useAnalysisStore((s) => s.progress)
-  // Says why this one takes longer: the Maximum models are at work.
-  const maximum = useAppStore((s) => s.settings?.precision === 'maximum' && s.appInfo?.capabilities.maximum === true)
   const stage = progress?.stage ?? 'scanning'
   return (
     <motion.div key="running" variants={BLOCK} initial="hidden" animate="show" exit="exit" className="flex h-[76px] flex-col items-center">
@@ -406,12 +404,6 @@ function RunningText() {
               <>
                 <span className="mx-2 text-white/20">·</span>
                 {progress.etaMs !== null ? t('analysis.eta', { duration: formatDuration(progress.etaMs) }) : t('analysis.etaUnknown')}
-              </>
-            )}
-            {maximum && (
-              <>
-                <span className="mx-2 text-white/20">·</span>
-                <span className="text-[#a599f5]">{t('analysis.maximum')}</span>
               </>
             )}
           </>

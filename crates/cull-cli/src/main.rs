@@ -1,19 +1,17 @@
-//! `pelli-cull` — command line of the Pelli Instant engine.
+//! `dupimg-cull` — command line of the DupImg Remover engine.
 //!
 //! ```text
-//! pelli-cull analyze <folder> [--sensitivity strict|balanced|lenient] [--keep N] [--json] [--flat]
+//! dupimg-cull analyze <folder> [--sensitivity strict|balanced|lenient] [--keep N] [--json] [--flat]
 //!                    [--precision standard|maximum] [--threads N] [--background]
-//! pelli-cull serve [--port 4317]       # HTTP dev bridge for the UI (VITE_BRIDGE_URL)
+//! dupimg-cull serve [--port 4317]       # HTTP dev bridge for the UI (VITE_BRIDGE_URL)
 //! ```
 //! Common options: `--data-dir <dir>` (library + cache, default
-//! `./.pelli-cull`), `--models-dir <dir>` (default `./models`),
+//! `./.dupimg-cull`), `--models-dir <dir>` (default `./models`),
 //! `--maximum-dir <dir>` (the Maximum pack; `analyze` defaults to
 //! `<models-dir>/maximum`, `serve` to the data dir like the app).
 //!
-//! `analyze` stays on the computer: it never talks to Pelli (no telemetry,
-//! no licence check), and `--precision maximum` reads the pack from
-//! `--maximum-dir` without Plus. The dev bridge behaves like the app
-//! (telemetry, Plus).
+//! Everything stays on the computer. `--precision maximum` reads a prepared
+//! pack from `--maximum-dir`. The dev bridge behaves like the app.
 
 mod bridge;
 
@@ -65,7 +63,7 @@ fn takes_value(flag: &str) -> bool {
 
 fn usage() -> ! {
     eprintln!(
-        "usage:\n  pelli-cull analyze <folder> [--sensitivity strict|balanced|lenient] [--keep N] [--json] [--flat]\n                     [--precision standard|maximum] [--threads N] [--background]\n      local batch analysis, never talks to Pelli\n  pelli-cull serve [--port 4317]\n      HTTP dev bridge for the UI (telemetry and Plus like the app)\n\noptions: --data-dir <dir> --models-dir <dir> --maximum-dir <dir>"
+        "usage:\n  dupimg-cull analyze <folder> [--sensitivity strict|balanced|lenient] [--keep N] [--json] [--flat]\n                     [--precision standard|maximum] [--threads N] [--background]\n      local batch analysis\n  dupimg-cull serve [--port 4317]\n      HTTP dev bridge for the UI\n\noptions: --data-dir <dir> --models-dir <dir> --maximum-dir <dir>"
     );
     std::process::exit(2)
 }
@@ -76,7 +74,7 @@ fn engine(
     events: Arc<dyn cull_engine::EventSink>,
     pack_dir: Option<PathBuf>,
 ) -> Arc<Engine> {
-    let data_dir = PathBuf::from(args.value("data-dir").unwrap_or(".pelli-cull"));
+    let data_dir = PathBuf::from(args.value("data-dir").unwrap_or(".dupimg-cull"));
     let models_dir = PathBuf::from(args.value("models-dir").unwrap_or("models"));
     match Engine::open(EngineConfig {
         cache_dir: data_dir.join("cache"),
@@ -85,7 +83,6 @@ fn engine(
         models_dir,
         url_mapper: mapper,
         events,
-        secrets: None,
     }) {
         Ok(e) => e,
         Err(e) => {

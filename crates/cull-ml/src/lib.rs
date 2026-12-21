@@ -1,4 +1,4 @@
-//! Neural networks of Pelli Instant, run locally with ONNX Runtime.
+//! Neural networks of DupImg Remover, run locally with ONNX Runtime.
 //!
 //! Models (all with licenses allowing commercial use, see
 //! `models/manifest.json` and this crate's README):

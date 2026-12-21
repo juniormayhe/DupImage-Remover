@@ -16,7 +16,7 @@ coverage
 
 # Test photos (scripts/fetch-*.sh), the CLI's library, the fake Pelli's state
 /samples
-/.pelli-cull
+/.dupimg-cull
 /.fake-pelli
 
 # Editors & OS

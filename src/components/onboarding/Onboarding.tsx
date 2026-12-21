@@ -13,14 +13,13 @@ import { EyeVisual } from './EyeVisual'
 import { ExportVisual } from './ExportVisual'
 import { HeroVisual } from './HeroVisual'
 import { KeysDemo } from './KeysDemo'
-import { PrecisionVisual } from './PrecisionVisual'
 import { ReadyStep } from './ReadyStep'
 import { Aura } from './Aura'
 import { preloadPhotos } from './photos'
 import { EASE, Scene, STEP } from './Scene'
 import { preloadNarration, useNarration } from './voice'
 
-const STEPS = ['welcome', 'eye', 'keys', 'export', 'precision', 'ready'] as const
+const STEPS = ['welcome', 'eye', 'keys', 'export', 'ready'] as const
 type Step = (typeof STEPS)[number]
 
 /** The promise: free, unlimited, no account (the eyebrow), then three facts (copy facts of the 1.0 contract). */
@@ -84,7 +83,6 @@ const CONTENT: Record<Step, () => ReactNode> = {
   eye: () => <EyeStep />,
   keys: () => <Keys />,
   export: () => <ExportStep />,
-  precision: () => <PrecisionStep />,
   ready: () => <ReadyStep />,
 }
 
@@ -96,11 +94,6 @@ function EyeStep() {
 function ExportStep() {
   const t = useT()
   return <Scene visual={<ExportVisual />} title={t('onboarding.export.title')} body={t('onboarding.export.body')} />
-}
-
-function PrecisionStep() {
-  const t = useT()
-  return <Scene visual={<PrecisionVisual />} title={t('onboarding.precision.title')} body={t('onboarding.precision.body')} />
 }
 
 /** Three bars that dance while the voice speaks, still when it pauses. */
@@ -182,14 +175,11 @@ function Progress({ index, onGo }: { index: number; onGo: (to: number) => void }
  * The welcome, shown at the first launch (and from Settings → About). Apple
  * keynote style: the promise first (free, unlimited, no account, on your
  * computer), then one idea per step, shown live with real photos (what the
- * analysis catches, the keyboard, the export to Lightroom), the precision
- * (Standard free, Maximum with Plus), and ready to start.
+ * analysis catches, the keyboard, the export to Lightroom), and ready to start.
  */
 export function Onboarding() {
   const t = useT()
-  const finishOnboarding = useAppStore((s) => s.finishOnboarding)
-  // The statistics keep their current setting (on unless turned off in Settings › Privacy).
-  const finish = useCallback(() => finishOnboarding(useAppStore.getState().settings?.telemetry ?? false), [finishOnboarding])
+  const finish = useAppStore((s) => s.finishOnboarding)
   const [index, setIndex] = useState(0)
   const step = STEPS[index]
   const last = index === STEPS.length - 1

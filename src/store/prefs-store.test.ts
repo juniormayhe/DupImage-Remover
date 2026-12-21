@@ -24,7 +24,7 @@ describe('preferences', () => {
     expect(migratePrefs(null).xmpMapping).toEqual(DEFAULT_XMP_MAPPING)
   })
 
-  it('loads the preferences an earlier version saved', async () => {
+  it('loads the preferences an earlier version saved, under the old key', async () => {
     const saved = new Map([['pelli-cull:prefs', JSON.stringify({ state: { thumbSize: 240, xmpMapping: v1Mapping }, version: 1 })]])
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => saved.get(key) ?? null,
@@ -36,7 +36,7 @@ describe('preferences', () => {
     expect(fresh.getState().thumbSize).toBe(240)
     expect(fresh.getState().xmpMapping).toEqual({ ...v1Mapping, labelLanguage: null })
     fresh.getState().setLabelLanguage('nl')
-    const stored = JSON.parse(saved.get('pelli-cull:prefs') ?? '{}')
+    const stored = JSON.parse(saved.get('dupimg:prefs') ?? '{}')
     expect(stored.version).toBe(2)
     expect(stored.state.xmpMapping).toEqual({ ...v1Mapping, labelLanguage: 'nl' })
   })
@@ -53,7 +53,7 @@ describe('preferences', () => {
     const { usePrefsStore: fresh } = await import('./prefs-store')
     expect(fresh.getState().thumbSize).toBe(240)
     fresh.getState().setSounds(false)
-    const stored = JSON.parse(saved.get('pelli-cull:prefs') ?? '{}')
+    const stored = JSON.parse(saved.get('dupimg:prefs') ?? '{}')
     expect(stored.state.sounds).toBe(false)
     expect(stored.state).not.toHaveProperty('exportsDone')
     expect(stored.state).not.toHaveProperty('supportCardShown')

@@ -1,13 +1,12 @@
 import { Button, Modal, ModalBody, ModalContent } from '@heroui/react'
 import { Toggle } from '@/components/ui/Toggle'
-import { Database, ExternalLink, FolderSearch, Github, Info, PlayCircle, RotateCcw, ScanEye, ShieldCheck, SlidersHorizontal, Volume2, type LucideIcon } from 'lucide-react'
+import { Database, FolderSearch, Github, Info, PlayCircle, RotateCcw, ScanEye, ShieldCheck, SlidersHorizontal, Volume2, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { SensitivityPicker } from '@/components/analysis/SensitivityPicker'
 import { CriteriaList } from '@/components/criteria/CriteriaList'
 import { PrivacySettings } from '@/components/privacy/PrivacySettings'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SettingRow as Row } from '@/components/ui/SettingRow'
-import { PrecisionChoice } from '@/components/precision/PrecisionChoice'
 import { AppLogo } from '@/components/ui/Logo'
 import { UpdateSettings } from '@/components/update/UpdateSettings'
 import { api } from '@/lib/api'
@@ -18,11 +17,10 @@ import { formatBytes, formatNumber } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { LanguageMenu } from './LanguageMenu'
 import { LICENCES } from '@/lib/licences'
-import { GITHUB_URL, PELLI_URL } from '@/lib/links'
+import { GITHUB_URL } from '@/lib/links'
 import { playSound } from '@/lib/sound'
 import { isMac } from '@/lib/platform'
 import { useAppStore, type SettingsTab } from '@/store/app-store'
-import { usePackStore } from '@/store/pack-store'
 import { usePrefsStore } from '@/store/prefs-store'
 
 const NAV: { tab: SettingsTab; icon: LucideIcon }[] = [
@@ -141,7 +139,6 @@ function AnalysisPanel() {
   const t = useT()
   const stored = useAppStore((s) => s.settings?.cull)
   const update = useAppStore((s) => s.updateSettings)
-  const pack = usePackStore((s) => s.pack)
   if (!stored) return null
   const cull = normalizeCriteria(stored)
   const change = (patch: Partial<CullSettings>) => void update({ cull: { ...cull, ...patch } })
@@ -150,12 +147,6 @@ function AnalysisPanel() {
     <div>
       <PanelTitle>{t('settings.nav.analysis')}</PanelTitle>
       <p className="mb-5 max-w-[520px] text-pretty text-[13px] leading-snug text-default-500">{t('settings.analysis.intro')}</p>
-      {pack && (
-        <div className="mb-6">
-          <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-default-400">{t('settings.analysis.precision.title')}</h4>
-          <PrecisionChoice />
-        </div>
-      )}
       <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-default-400">{t('preAnalysis.sensitivity')}</h4>
       <SensitivityPicker value={cull.sensitivity} onChange={(sensitivity) => change({ sensitivity })} />
       <div className="mt-4">
@@ -218,9 +209,6 @@ function AboutPanel() {
     <div>
       <div className="flex items-center justify-between">
         <AppLogo size="md" />
-        <Button size="sm" variant="light" radius="lg" endContent={<ExternalLink className="size-3.5" />} onPress={() => void api().openExternal(PELLI_URL)}>
-          {t('settings.about.website')}
-        </Button>
       </div>
       <div className="mt-5 rounded-2xl border border-[#5840f0]/20 bg-[#5840f0]/[0.08] p-4">
         <p className="text-pretty text-[13px] leading-snug text-default-700">{t('settings.about.openSource')}</p>
@@ -268,7 +256,7 @@ function AboutPanel() {
         ))}
       </ul>
       <p className="mt-5 text-center text-xs text-default-400">
-        {t('settings.about.byPelli')} · {t('settings.about.madeIn')}
+        {t('settings.about.basedOn')}
       </p>
     </div>
   )

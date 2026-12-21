@@ -2,7 +2,7 @@
 //!
 //! The JPEGs embedded in RAWs often carry no EXIF at all (CR2/CR3 full-size
 //! JPEG, NEF JpgFromRaw). When [`crate::best_jpeg_bytes`] hands such a JPEG to
-//! a Pelli gallery or a viewer, we give it an APP1 block with the RAW's
+//! a viewer, we give it an APP1 block with the RAW's
 //! orientation (so viewers rotate it) and its key shooting data (so the
 //! gallery shows camera, lens, exposure, date and GPS).
 

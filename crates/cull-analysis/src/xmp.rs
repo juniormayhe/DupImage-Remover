@@ -26,26 +26,26 @@
 //!   `xmpDM:good`: `true` for a pick, `false` for a reject, absent
 //!   otherwise. That pair is what Lightroom Classic writes itself (Adobe
 //!   documents the flags in XMP, not the fields; Lightroom desktop read
-//!   picks from `xmpDM:good` before), so Pelli writes both. Bridge reads
+//!   picks from `xmpDM:good` before), so the app writes both. Bridge reads
 //!   neither.
 //!
 //!   All three may have been set in Lightroom, Capture One… A value the
-//!   photographer chose in Pelli Instant ([`XmpSource::Photographer`]) is
-//!   always written. A value mapped from Pelli's decision
-//!   ([`XmpSource::Decision`]) only replaces Pelli's own: every value Pelli
+//!   photographer chose in DupImg Remover ([`XmpSource::Photographer`]) is
+//!   always written. A value mapped from the app's decision
+//!   ([`XmpSource::Decision`]) only replaces the app's own: every value the app
 //!   writes is recorded in `pelli:Rating` / `pelli:Label` / `pelli:Pick`,
 //!   and a decision's value is written when the sidecar still holds the one
-//!   Pelli wrote last (for a label, a name of the recorded colour in any of
-//!   the languages, so choosing another language replaces Pelli's names),
-//!   or when Pelli never wrote one and the sidecar has none (rating `0` and
+//!   the app wrote last (for a label, a name of the recorded colour in any of
+//!   the languages, so choosing another language replaces the app's names),
+//!   or when the app never wrote one and the sidecar has none (rating `0` and
 //!   flag `0` count as none; a flag also needs no `xmpDM:good`). A value
-//!   set in another tool before Pelli, or changed there since, is kept, and
+//!   set in another tool before the app, or changed there since, is kept, and
 //!   so is a label that is no colour name ("Client pick"). A decision
-//!   without label removes the label Pelli wrote, if it is still there; a
-//!   decision without flag (To review) sets the flag Pelli wrote back to
+//!   without label removes the label the app wrote, if it is still there; a
+//!   decision without flag (To review) sets the flag the app wrote back to
 //!   `0`, if it is still there; the photographer's choice without label
 //!   leaves the label alone.
-//! * `pelli:Flag` (`pick` / `reject`: the photographer's own flag in Pelli
+//! * `pelli:Flag` (`pick` / `reject`: the photographer's own flag in the app
 //!   Instant, removed otherwise), `pelli:Score` (0..100), `pelli:Verdict`
 //!   (`keep` / `maybe` / `reject`), `pelli:Reasons` (comma-separated, e.g.
 //!   `blurry,eyesClosed`) in `xmlns:pelli="https://pelli.io/ns/cull/1.0/"`;
@@ -113,8 +113,8 @@ fn value<'a>(existing: &'a [(String, String, String)], ns: &str, local: &str) ->
 }
 
 /// Whether a value mapped from the decision may replace `<ns>:<local>`:
-/// the sidecar still holds the one Pelli wrote last (`pelli:<record>`), or
-/// Pelli never wrote one and the sidecar has none (`unset`: values meaning
+/// the sidecar still holds the one the app wrote last (`pelli:<record>`), or
+/// the app never wrote one and the sidecar has none (`unset`: values meaning
 /// none).
 fn decision_may_write(
     existing: &[(String, String, String)],
@@ -130,10 +130,10 @@ fn decision_may_write(
     }
 }
 
-/// The same for `xmp:Label`: the colour Pelli recorded (its id, or the
+/// The same for `xmp:Label`: the colour the app recorded (its id, or the
 /// English name earlier versions recorded) still names the sidecar's label,
 /// in any of the languages.
-fn label_is_pellis(existing: &[(String, String, String)]) -> bool {
+fn label_is_ours(existing: &[(String, String, String)]) -> bool {
     let current = value(existing, XMP_NS, "Label");
     match value(existing, PELLI_NS, "Label") {
         Some(written) => match ColorLabel::from_name(written) {
@@ -146,7 +146,7 @@ fn label_is_pellis(existing: &[(String, String, String)]) -> bool {
 
 /// The same for Lightroom's flag: an unflagged sidecar has `xmpDM:pick` `0`
 /// or none, and no `xmpDM:good` (Lightroom desktop's pick).
-fn flag_is_pellis(existing: &[(String, String, String)]) -> bool {
+fn flag_is_ours(existing: &[(String, String, String)]) -> bool {
     decision_may_write(existing, XMPDM_NS, "pick", "Pick", &["0"])
         && (value(existing, PELLI_NS, "Pick").is_some() || value(existing, XMPDM_NS, "good").is_none())
 }
@@ -172,9 +172,9 @@ pub(crate) fn props_for(payload: &XmpPayload, existing: &[(String, String, Strin
     let name = payload.label.name_in(payload.label_language);
     let write_label = match (name, payload.label_source) {
         (Some(_), XmpSource::Photographer) => true,
-        (Some(_), XmpSource::Decision) => label_is_pellis(existing),
-        // No label for this decision: the one Pelli wrote goes.
-        (None, XmpSource::Decision) => value(existing, PELLI_NS, "Label").is_some() && label_is_pellis(existing),
+        (Some(_), XmpSource::Decision) => label_is_ours(existing),
+        // No label for this decision: the one the app wrote goes.
+        (None, XmpSource::Decision) => value(existing, PELLI_NS, "Label").is_some() && label_is_ours(existing),
         (None, XmpSource::Photographer) => false,
     };
     if write_label {
@@ -183,10 +183,10 @@ pub(crate) fn props_for(payload: &XmpPayload, existing: &[(String, String, Strin
     }
 
     let write_flag = match (payload.flag, payload.flag_source) {
-        // Unflagged (To review): the flag Pelli wrote goes back to none.
-        (Flag::None, _) => value(existing, PELLI_NS, "Pick").is_some() && flag_is_pellis(existing),
+        // Unflagged (To review): the flag the app wrote goes back to none.
+        (Flag::None, _) => value(existing, PELLI_NS, "Pick").is_some() && flag_is_ours(existing),
         (_, XmpSource::Photographer) => true,
-        (_, XmpSource::Decision) => flag_is_pellis(existing),
+        (_, XmpSource::Decision) => flag_is_ours(existing),
     };
     if write_flag {
         let (pick, good) = match payload.flag {
@@ -267,7 +267,7 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let nonce =
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
     let tmp = dir.join(format!(
-        ".{name}.pelli-{}-{}-{nonce}.tmp",
+        ".{name}.dupimg-{}-{}-{nonce}.tmp",
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
@@ -330,7 +330,7 @@ fn escape(v: &str, attr: bool) -> String {
 
 pub(crate) fn new_xmp(props: &[Prop]) -> Vec<u8> {
     let mut s = String::new();
-    s.push_str(&format!("<x:xmpmeta xmlns:x=\"{X_NS}\" x:xmptk=\"Pelli Instant\">\n"));
+    s.push_str(&format!("<x:xmpmeta xmlns:x=\"{X_NS}\" x:xmptk=\"DupImg Remover\">\n"));
     s.push_str(&format!(" <rdf:RDF xmlns:rdf=\"{RDF_NS}\">\n"));
     s.push_str("  <rdf:Description rdf:about=\"\"");
     s.push_str(&format!("\n    xmlns:xmp=\"{XMP_NS}\""));

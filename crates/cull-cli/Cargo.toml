@@ -1,13 +1,13 @@
 [package]
 name = "cull-cli"
-description = "pelli-cull command line: batch analysis, benchmarks and the HTTP dev bridge"
+description = "dupimg-cull command line: batch analysis, benchmarks and the HTTP dev bridge"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "pelli-cull"
+name = "dupimg-cull"
 path = "src/main.rs"
 
 [dependencies]

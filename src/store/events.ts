@@ -1,9 +1,6 @@
 import type { CullApi, PhotoView } from '@/lib/contract'
 import { useAnalysisStore } from './analysis-store'
 import { useAppStore } from './app-store'
-import { useExportStore } from './export-store'
-import { usePackStore } from './pack-store'
-import { usePlusStore } from './plus-store'
 import { useReviewStore } from './review-store'
 import { useUpdateStore } from './update-store'
 
@@ -50,25 +47,12 @@ export function connectEvents(engine: CullApi): () => void {
       void useAppStore.getState().refreshProjects()
     }),
     engine.on('analysis-error', (e) => useAnalysisStore.getState().onError(e)),
-    engine.on('upload-progress', (p) => useExportStore.getState().onUploadProgress(p)),
-    engine.on('upload-done', (r) => useExportStore.getState().onUploadDone(r)),
-    engine.on('upload-error', (e) => useExportStore.getState().onUploadError(e)),
-    engine.on('auth-changed', (auth) => useAppStore.getState().setAuth(auth)),
-    engine.on('model-pack', (pack) => usePackStore.getState().onPack(pack)),
     engine.on('update-status', (status) => useUpdateStore.getState().onStatus(status)),
-    engine.on('plus', (status) => usePlusStore.getState().onStatus(status)),
   ]
-  void usePackStore.getState().load()
   void useUpdateStore.getState().load()
-
-  const setOnline = () => useAppStore.getState().setOnline(navigator.onLine)
-  window.addEventListener('online', setOnline)
-  window.addEventListener('offline', setOnline)
 
   return () => {
     offs.forEach((off) => off())
-    window.removeEventListener('online', setOnline)
-    window.removeEventListener('offline', setOnline)
     if (timer) clearTimeout(timer)
   }
 }

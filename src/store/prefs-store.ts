@@ -73,11 +73,17 @@ export function migratePrefs(persisted: unknown): Partial<PrefsState> {
   }
 }
 
+/** Where the preferences are kept. */
+export const PREFS_KEY = 'dupimg:prefs'
+/** Pelli Instant's key, read once when ours is missing. */
+export const LEGACY_PREFS_KEY = 'pelli-cull:prefs'
+
 const memory = new Map<string, string>()
 const safeStorage: StateStorage = {
   getItem: (name) => {
     try {
-      return localStorage.getItem(name)
+      // Preferences saved under the name of the app this one comes from.
+      return localStorage.getItem(name) ?? (name === PREFS_KEY ? localStorage.getItem(LEGACY_PREFS_KEY) : null)
     } catch {
       return memory.get(name) ?? null
     }
@@ -129,7 +135,7 @@ export const usePrefsStore = create<PrefsState>()(
       setDismissedUpdate: (dismissedUpdate) => set({ dismissedUpdate }),
     }),
     {
-      name: 'pelli-cull:prefs',
+      name: PREFS_KEY,
       version: 2,
       storage: createJSONStorage(() => safeStorage),
       migrate: (persisted) => migratePrefs(persisted) as PrefsState,

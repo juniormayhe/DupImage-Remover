@@ -1,7 +1,7 @@
 //! In-app updates, through Tauri's updater plugin.
 //!
 //! A release publishes `latest.json` next to bundles signed with the updater
-//! key (`plugins.updater` in `tauri.conf.json`). Pelli Instant reads it a few
+//! key (`plugins.updater` in `tauri.conf.json`). DupImg Remover reads it a few
 //! seconds after launch and every six hours, without a word unless there is
 //! something new: then the window offers it. Installing downloads the update,
 //! checks its signature, waits until no job the photographer started is under
@@ -9,7 +9,7 @@
 //! the app on the new version.
 //!
 //! Only release builds look for updates, not debug builds.
-//! `PELLI_INSTANT_DISABLE_UPDATER=1` turns them off, for packagers that update
+//! `DUPIMG_DISABLE_UPDATER=1` turns them off, for packagers that update
 //! the app themselves.
 //!
 //! [`Engine::busy`]: cull_engine::Engine::busy
@@ -65,7 +65,7 @@ pub enum UpdateStatus {
         version: Option<String>,
     },
     /// A debug build, a build without the account, or
-    /// `PELLI_INSTANT_DISABLE_UPDATER`.
+    /// `DUPIMG_DISABLE_UPDATER`.
     Disabled,
 }
 
@@ -115,7 +115,7 @@ impl Updates {
 /// Off until this app has its own signed update feed.
 const UPDATES_PUBLISHED: bool = false;
 
-/// Whether `PELLI_INSTANT_DISABLE_UPDATER` asks for no updates.
+/// Whether `DUPIMG_DISABLE_UPDATER` asks for no updates.
 fn disabled_by(value: Option<&str>) -> bool {
     value
         .map(|v| v.trim().to_ascii_lowercase())
@@ -130,7 +130,7 @@ fn progress(downloaded: u64, total: Option<u64>) -> Option<f64> {
 /// Keeps track of updates and, in release builds, checks for them in the
 /// background.
 pub fn start(app: &AppHandle) {
-    let switched_off = disabled_by(std::env::var("PELLI_INSTANT_DISABLE_UPDATER").ok().as_deref());
+    let switched_off = disabled_by(std::env::var("DUPIMG_DISABLE_UPDATER").ok().as_deref());
     // DupImg Remover publishes no signed updates: the configured feed is
     // the original app's, whose updates would replace this one.
     let disabled = !UPDATES_PUBLISHED || cfg!(debug_assertions) || switched_off;
@@ -140,7 +140,7 @@ pub fn start(app: &AppHandle) {
     });
     if disabled {
         if switched_off {
-            log::info!("Updates are turned off (PELLI_INSTANT_DISABLE_UPDATER)");
+            log::info!("Updates are turned off (DUPIMG_DISABLE_UPDATER)");
         }
         return;
     }
@@ -157,7 +157,7 @@ pub fn start(app: &AppHandle) {
     }
 }
 
-/// Asks whether a newer Pelli Instant is published. A check asked from the
+/// Asks whether a newer DupImg Remover is published. A check asked from the
 /// window shows its outcome, failures included; a background one only
 /// reports news, so an offline computer hears nothing.
 async fn check(app: &AppHandle, manual: bool) -> UpdateStatus {
@@ -175,7 +175,7 @@ async fn check(app: &AppHandle, manual: bool) -> UpdateStatus {
     };
     let next = match found {
         Ok(Some(update)) => {
-            log::info!("Pelli Instant {} is available", update.version);
+            log::info!("DupImg Remover {} is available", update.version);
             let version = update.version.clone();
             let notes = update.body.clone().filter(|notes| !notes.trim().is_empty());
             *lock(&updates.pending) = Some(update);
@@ -232,7 +232,7 @@ async fn install(app: &AppHandle, update: Update) {
     while busy(app) {
         if !waiting {
             waiting = true;
-            log::info!("Pelli Instant {version} will install once the work under way is done");
+            log::info!("DupImg Remover {version} will install once the work under way is done");
             updates.set(app, UpdateStatus::Restarting { version: version.clone(), waiting: true });
         }
         pause(BUSY_POLL).await;
@@ -241,7 +241,7 @@ async fn install(app: &AppHandle, update: Update) {
     if let Err(e) = update.install(&bytes) {
         return fail(app, &updates, update, &e);
     }
-    log::info!("Installed Pelli Instant {version}; restarting");
+    log::info!("Installed DupImg Remover {version}; restarting");
     app.restart();
 }
 
@@ -317,11 +317,11 @@ mod tests {
     /// The shape the release workflow writes to `latest.json`.
     const LATEST: &str = r#"{
         "version": "1.1.0",
-        "notes": "https://github.com/Synapsr/Pelli-Instant/releases/tag/v1.1.0",
+        "notes": "https://github.com/juniormayhe/DupImage-Remover/releases/tag/v1.1.0",
         "pub_date": "2026-11-07T10:00:00Z",
         "platforms": {
-            "darwin-aarch64": {"signature": "c2lnLW1hYw==", "url": "https://github.com/Synapsr/Pelli-Instant/releases/download/v1.1.0/PelliInstant-macos-arm64.app.tar.gz"},
-            "windows-x86_64-nsis": {"signature": "c2lnLW5zaXM=", "url": "https://github.com/Synapsr/Pelli-Instant/releases/download/v1.1.0/PelliInstant-windows-x64-setup.exe"}
+            "darwin-aarch64": {"signature": "c2lnLW1hYw==", "url": "https://github.com/juniormayhe/DupImage-Remover/releases/download/v1.1.0/DupImg-Remover-macos-arm64.app.tar.gz"},
+            "windows-x86_64-nsis": {"signature": "c2lnLW5zaXM=", "url": "https://github.com/juniormayhe/DupImage-Remover/releases/download/v1.1.0/DupImg-Remover-windows-x64-setup.exe"}
         }
     }"#;
 

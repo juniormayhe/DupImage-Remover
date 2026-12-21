@@ -47,8 +47,6 @@ pub struct AppSettings {
     /// first time starts from these (the photographer can still change them
     /// before its analysis, and later in the review).
     pub cull: CullSettings,
-    /// Anonymous telemetry ([`crate::telemetry`]), opt-in: off by default.
-    pub telemetry: bool,
     /// The welcome tour is done.
     pub onboarded: bool,
     /// Filled when sent to the UI.
@@ -65,7 +63,6 @@ impl Default for AppSettings {
             background: false,
             precision: Precision::Standard,
             cull: CullSettings::default(),
-            telemetry: false,
             onboarded: false,
             cache_dir: String::new(),
             cache_size_bytes: 0,
@@ -84,12 +81,11 @@ pub struct SettingsPatch {
     pub precision: Option<Precision>,
     /// Replaces the default culling criteria.
     pub cull: Option<CullSettings>,
-    pub telemetry: Option<bool>,
     pub onboarded: Option<bool>,
 }
 
 const KEY: &str = "app_settings";
-/// The app's languages (Pelli's).
+/// The app's languages (the UI's).
 pub const LANGUAGES: &[&str] = &["en", "fr", "es", "de", "it", "pt", "nl", "pl", "sv"];
 
 impl AppSettings {
@@ -129,15 +125,11 @@ impl Engine {
         s
     }
 
-    /// Applies `patch`. Turning telemetry off after the welcome tour sends
-    /// `telemetry_disabled`, and always deletes the install id; the first `onboarded: true` sends
-    /// `onboarding_completed` (when telemetry is on).
+    /// Applies `patch`.
     pub fn set_settings(&self, patch: SettingsPatch) -> Result<AppSettings> {
         let reload_models;
-        let (telemetry_was, onboarded_was);
         {
             let mut s = self.settings.write();
-            (telemetry_was, onboarded_was) = (s.telemetry, s.onboarded);
             if let Some(t) = patch.theme {
                 s.theme = t;
             }
@@ -158,9 +150,6 @@ impl Engine {
                 c.keep_per_group = c.keep_per_group.clamp(1, 5);
                 s.cull = c;
             }
-            if let Some(t) = patch.telemetry {
-                s.telemetry = t;
-            }
             if let Some(o) = patch.onboarded {
                 s.onboarded = o;
             }
@@ -170,16 +159,6 @@ impl Engine {
         }
         if reload_models {
             self.reload_models();
-        }
-        // Telemetry first: declined during the welcome tour, nothing is sent,
-        // neither `telemetry_disabled` nor `onboarding_completed`.
-        match (telemetry_was, patch.telemetry) {
-            (true, Some(false)) => self.telemetry_turned_off(onboarded_was),
-            (false, Some(true)) => self.telemetry_turned_on(),
-            _ => {}
-        }
-        if !onboarded_was && patch.onboarded == Some(true) {
-            self.track("onboarding_completed", serde_json::json!({}));
         }
         Ok(self.get_settings())
     }
@@ -214,9 +193,10 @@ mod tests {
         assert!(json.get("threads").is_none());
         let p: SettingsPatch = serde_json::from_str(r#"{"precision":"maximum","background":true}"#).unwrap();
         assert_eq!((p.precision, p.background), (Some(Precision::Maximum), Some(true)));
-        assert!(!d.telemetry && !d.onboarded, "telemetry off, welcome tour to do");
+        assert!(!d.onboarded, "welcome tour to do");
+        // A `telemetry` saved by an older version is ignored.
         let p: SettingsPatch = serde_json::from_str(r#"{"telemetry":false,"onboarded":true}"#).unwrap();
-        assert_eq!((p.telemetry, p.onboarded), (Some(false), Some(true)));
+        assert_eq!(p.onboarded, Some(true));
     }
 
     /// Settings saved by 0.1 (no `telemetry` nor `onboarded`, a field since
@@ -232,7 +212,7 @@ mod tests {
         })
         .unwrap();
         let obj = old.as_object_mut().unwrap();
-        obj.remove("telemetry");
+        obj.insert("telemetry".into(), true.into());
         obj.remove("onboarded");
         obj.insert("noAccount".into(), true.into());
         let tmp = tempfile::tempdir().unwrap();
@@ -241,11 +221,11 @@ mod tests {
         let s = AppSettings::load(&store, Path::new("/cache"));
         assert_eq!((s.theme, s.language.as_str(), s.background), (Theme::Light, "fr", true));
         assert_eq!(s.precision, Precision::Maximum);
-        assert!(!s.telemetry && !s.onboarded);
+        assert!(!s.onboarded);
         assert_eq!(s.cache_dir, "/cache");
         // Even a partial file keeps what it has.
         store.kv_set(KEY, r#"{"theme":"system"}"#).unwrap();
         let s = AppSettings::load(&store, Path::new("/cache"));
-        assert_eq!((s.theme, s.precision, s.telemetry), (Theme::System, Precision::Standard, false));
+        assert_eq!((s.theme, s.precision), (Theme::System, Precision::Standard));
     }
 }

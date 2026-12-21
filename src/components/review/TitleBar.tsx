@@ -2,7 +2,6 @@ import { Button, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger, Tooltip 
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, Ellipsis, FileImage, FolderSearch, Keyboard, Minimize2, RotateCcw, Search, Share, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { UploadPill } from '@/components/export/UploadPill'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { WindowBar } from '@/components/ui/WindowBar'
@@ -16,7 +15,6 @@ import type { FilterTab } from '@/lib/review/view'
 import { DecisionDot } from '@/components/ui/Decision'
 import { useAnalysisStore } from '@/store/analysis-store'
 import { useAppStore } from '@/store/app-store'
-import { usePlusStore } from '@/store/plus-store'
 import { useReviewStore } from '@/store/review-store'
 import { useWorkspaceStore } from '@/store/workspace-store'
 import { SearchField } from './SearchField'
@@ -53,7 +51,7 @@ function useRoomBeforeTabs(start: RefObject<HTMLElement | null>, tabs: RefObject
  * the field takes the place of the name, never wider than the room left of
  * the tabs; it stays open while a search is shown.
  */
-function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>; plus: boolean }) {
+function TitleAndSearch({ tabs }: { tabs: RefObject<HTMLDivElement | null> }) {
   const t = useT()
   const project = useReviewStore((s) => s.project)
   const total = useReviewStore((s) => s.dateOrder.length)
@@ -67,9 +65,9 @@ function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>
   useEffect(() => {
     if (focusTick === seen.current) return
     seen.current = focusTick
-    if (plus) setOpen(true)
-  }, [focusTick, plus])
-  const shown = plus && (open || active)
+    setOpen(true)
+  }, [focusTick])
+  const shown = open || active
 
   return (
     <div ref={box} className="flex min-w-0 items-center pl-0.5" data-tauri-drag-region>
@@ -106,21 +104,19 @@ function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>
                 {totalBytes > 0 && ` · ${formatBytes(totalBytes)}`}
               </p>
             </div>
-            {plus && (
-              <Tooltip content={`${t('review.search.badge')} (${modLabel()} F)`} delay={300} closeDelay={0}>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="light"
-                  radius="full"
-                  aria-label={t('review.search.badge')}
-                  onPress={() => setOpen(true)}
-                  className="h-8 w-8 min-w-8 text-default-500 hover:text-foreground"
-                >
-                  <Search className="size-4" />
-                </Button>
-              </Tooltip>
-            )}
+            <Tooltip content={`${t('review.search.badge')} (${modLabel()} F)`} delay={300} closeDelay={0}>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="light"
+                radius="full"
+                aria-label={t('review.search.badge')}
+                onPress={() => setOpen(true)}
+                className="h-8 w-8 min-w-8 text-default-500 hover:text-foreground"
+              >
+                <Search className="size-4" />
+              </Button>
+            </Tooltip>
           </motion.div>
         )}
       </AnimatePresence>
@@ -132,7 +128,6 @@ function TitleAndSearch({ tabs, plus }: { tabs: RefObject<HTMLDivElement | null>
 export function TitleBar() {
   const t = useT()
   const project = useReviewStore((s) => s.project)
-  const plus = usePlusStore((s) => s.status.active)
   const [confirm, setConfirm] = useState<'delete' | 'rescan' | null>(null)
   const deleting = useReviewStore((s) => s.deleting)
   const busy = useAnalysisStore((s) => s.running && s.projectId === project?.id)
@@ -164,7 +159,7 @@ export function TitleBar() {
       {/* Title, tabs and tools share the bar: the tabs stay centred while there
           is room, and move aside (never under the tools) when there is not. */}
       <div className="flex min-w-0 flex-1 basis-0 items-center" data-tauri-drag-region>
-        <TitleAndSearch tabs={tabsRef} plus={plus} />
+        <TitleAndSearch tabs={tabsRef} />
       </div>
 
       <div className="flex shrink-0 justify-center" data-tauri-drag-region>
@@ -193,7 +188,6 @@ export function TitleBar() {
       </div>
 
       <div className="relative flex flex-1 basis-0 items-center justify-end gap-1">
-        <UploadPill size={roomy ? 'count' : 'icon'} className="mr-1" />
         <UpdateNotice compact />
         <SensitivityPopover />
         <Dropdown placement="bottom-end">

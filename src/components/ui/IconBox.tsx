@@ -16,7 +16,7 @@ const TONES = {
   neutral: 'bg-default-100 text-default-500',
 } as const
 
-/** Icon in a soft gradient container (Pelli design system). */
+/** Icon in a soft gradient container (design system). */
 export function IconBox({
   icon: Icon,
   size = 'md',

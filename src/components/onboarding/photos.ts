@@ -19,7 +19,7 @@ import wedding from '@/assets/onboarding/wedding.webp'
 /**
  * Real photos shown by the welcome tour (Pexels licence, credited in
  * src/assets/onboarding/CREDITS.md). `familyBlurry`, `tooDark` and
- * `pumpkinBlurry` are degraded copies made on purpose, to show what Pelli
+ * `pumpkinBlurry` are degraded copies made on purpose, to show what the app
  * Instant sets aside; the two pumpkins are a real near-duplicate pair.
  */
 export const PHOTOS = {

@@ -1,8 +1,8 @@
 /**
- * Contract between the Pelli Instant interface and its engine.
+ * Contract between the DupImg Remover interface and its engine.
  *
  * The engine (Rust: `crates/cull-engine`, exposed by `src-tauri` as Tauri
- * commands, and by `pelli-cull serve` over HTTP for development) implements
+ * commands, and by `dupimg-cull serve` over HTTP for development) implements
  * `CullApi`. JSON field names are camelCase, mirroring
  * `crates/cull-types/src/lib.rs`. Change both sides together.
  *
@@ -38,7 +38,7 @@ export type Sensitivity = 'strict' | 'balanced' | 'lenient'
 export type Flag = 'none' | 'pick' | 'reject'
 export type ColorLabel = 'none' | 'red' | 'yellow' | 'green' | 'blue' | 'purple'
 export type FinalDecision = 'selected' | 'toReview' | 'rejected'
-/** `loading`: the Maximum pack's models load, before the first photo. */
+/** `loading`: the models load, before the first photo. */
 export type Stage = 'scanning' | 'loading' | 'analyzing' | 'grouping' | 'done'
 export interface NormRect {
   x: number
@@ -227,11 +227,7 @@ export interface ProjectSummary {
   coverThumbUrl: string | null
   counts: DecisionCounts
   settings: CullSettings
-  /**
-   * Precision of the last analysis, null before the first one. A project
-   * analysed in 'standard' can be re-analysed in 'maximum' once the pack is
-   * ready: `startAnalysis` re-measures its photos.
-   */
+  /** Precision of the last analysis, null before the first one. */
   precision: Precision | null
 }
 
@@ -328,7 +324,7 @@ export interface AnalysisSummary {
   counts: DecisionCounts
   reasons: Partial<Record<Reason, number>>
   groups: number
-  /** precision actually used (falls back to 'standard' when the pack is not ready) */
+  /** precision actually used */
   precision: Precision
 }
 
@@ -413,8 +409,8 @@ export interface StatsDetail {
 }
 
 /**
- * Statistics across every shoot of the library. The totals are for
- * everyone; `detail` is part of Plus (null without it).
+ * Statistics across every shoot of the library. `detail` is null when the
+ * engine has none to give.
  */
 export interface StatsOverview {
   /** photos analysed, in every shoot */
@@ -427,100 +423,7 @@ export interface StatsOverview {
 }
 
 // ---------------------------------------------------------------------------
-// Account (Pelli) and Pelli Instant Plus
-// ---------------------------------------------------------------------------
-
-export type Plan = 'free' | 'lite' | 'pro' | 'ultra'
-
-/**
- * Left from 0.1.x, when the number of photos sorted per month depended on the
- * Pelli plan. Sorting is now free and unlimited for everyone (Pelli answers
- * `monthlyQuota: null`); the interface no longer reads these fields.
- */
-export interface Entitlements {
-  analyze: boolean
-  monthlyQuota: number | null
-  usedThisMonth: number
-  resetsAt: number
-  sendToGallery: boolean
-}
-
-/**
- * A Pelli account, optional: signing in is only a second way to get Plus
- * (Pro and Ultra plans include it, lifetime and trials too).
- */
-export interface Account {
-  name: string
-  email: string
-  slug: string
-  avatarUrl: string | null
-  plan: Plan
-  /** "Pro", "Ultra", "Ultra à vie", "Essai Pro"… localised by the server */
-  planLabel: string
-  /** epoch ms when the running Pelli trial ends, null without trial */
-  trialEndsAt: number | null
-  /** the account can start a Pelli trial now (absent from older Pelli versions) */
-  trialAvailable?: boolean
-  lifetime: boolean
-  /** the plan includes Pelli Instant Plus (Pro or Ultra, lifetime and trials included) */
-  plus: boolean
-  entitlements?: Entitlements
-}
-
-export type PlusSource = 'license' | 'account'
-
-/**
- * Pelli Instant Plus on this computer: the Maximum precision, AI search, the
- * detailed statistics and no Pelli promotion. 25 € / $25 once, per device, or
- * included in a Pelli Pro or Ultra plan.
- */
-export interface PlusStatus {
-  active: boolean
-  /** where Plus comes from; the licence wins when both */
-  source: PlusSource | null
-  /** licence key ("XXXX-XXXX-XXXX-XXXX"), shown masked by the interface */
-  key: string | null
-  /** a checkout opened in the browser is waiting for its payment */
-  pending: boolean
-}
-
-/** Price of Plus for this visitor (currency from the country), null offline. */
-export interface PlusOffer {
-  /** minor units: 2500 */
-  amount: number
-  currency: 'eur' | 'usd'
-  /** "25 €", "$25", formatted by Pelli in the requested language */
-  label: string
-}
-
-/**
- * What telemetry sends (`telemetry_preview`). `installId`: the random id of
- * this install, null while telemetry is off. `events`: the event names.
- * Optional: `example`, an example payload (JSON text) built by the engine.
- */
-export interface TelemetryPreview {
-  installId: string | null
-  events: string[]
-  example?: string | null
-}
-
-export type AuthState =
-  | { status: 'signedOut' }
-  | { status: 'pending'; authUrl: string; expiresAt: number }
-  | { status: 'signedIn'; account: Account }
-
-export interface GallerySummary {
-  id: string
-  title: string
-  slug: string
-  status: string
-  imageCount: number
-  coverUrl: string | null
-  createdAt: number
-}
-
-// ---------------------------------------------------------------------------
-// Export & upload
+// Export
 // ---------------------------------------------------------------------------
 
 export interface XmpExportOptions {
@@ -567,51 +470,6 @@ export interface ExportReport {
   errors: { photoId: string; message: string }[]
 }
 
-export interface UploadRequest {
-  /** existing gallery, or create one */
-  galleryId: string | null
-  newGallery: { title: string; type: 'selection' | 'delivery' } | null
-  which: 'selected' | 'selectedAndToReview'
-  /** one Pelli folder per scene */
-  folderPerScene: boolean
-}
-
-/**
- * What the photographer should know before sending (`uploadCheck`): the
- * gallery always gets JPEGs, never RAW files; a RAW without a JPEG twin sends
- * the preview its camera embedded in it, full size on most recent bodies,
- * smaller on some (1616 px on a Sony A7 III).
- */
-export interface UploadCheck {
-  /** photos the upload would send */
-  photos: number
-  /** of those, RAW files without a JPEG twin */
-  rawOnly: number
-  /** long edge (px) of the smallest preview embedded in those RAWs, among a sample; null without one */
-  previewLongEdge: number | null
-}
-
-export interface UploadProgress {
-  projectId: string
-  galleryId: string
-  done: number
-  total: number
-  bytesSent: number
-  current: string | null
-}
-
-export interface UploadReport {
-  galleryId: string
-  galleryUrl: string
-  uploaded: number
-  failed: number
-  /**
-   * Photos the gallery already had from an earlier send (same file): sending
-   * again only uploads what is new or changed. Absent from older engines.
-   */
-  skipped?: number
-}
-
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
@@ -635,43 +493,11 @@ export interface AppInfo {
     embeddings: boolean
     aesthetic: boolean
     textSearch: boolean
-    /** the Maximum pack is installed and its models load */
-    maximum: boolean
   }
   cpuThreads: number
   /** total memory of the computer in bytes, null when unknown */
   memoryBytes: number | null
   cpuCores: number
-}
-
-/**
- * 'standard': the models shipped with the app, free. 'maximum': the optional
- * Maximum pack (bigger models, slower, finer results), part of Plus; only
- * used with Plus and when `ModelPack.state.status === 'ready'`, otherwise
- * analyses run in 'standard'.
- */
-export type Precision = 'standard' | 'maximum'
-
-/** Download and installation of the optional Maximum pack. */
-export type ModelPackState =
-  | { status: 'absent' }
-  /** resumable: a cancelled or interrupted download restarts where it stopped */
-  | { status: 'downloading'; receivedBytes: number; totalBytes: number; bytesPerSecond: number | null }
-  /** checking the files and loading the models once (CoreML compile cache…) */
-  | { status: 'preparing'; progress: number }
-  | { status: 'ready' }
-  /** keeps the downloaded part; `downloadModelPack` resumes it */
-  | { status: 'failed'; code: ErrorCode | string; message: string; receivedBytes: number; totalBytes: number }
-
-export interface ModelPack {
-  id: 'maximum'
-  /** total download size in bytes */
-  sizeBytes: number
-  /** space used on disk once installed (models + compiled cache), bytes */
-  diskBytes: number
-  /** free space on the disk that receives the pack, null when unknown */
-  freeBytes: number | null
-  state: ModelPackState
 }
 
 /**
@@ -695,16 +521,23 @@ export type UpdateStatus =
   | { status: 'downloading'; version: string; progress: number | null }
   /**
    * downloaded and verified: installs and restarts the app as soon as no job
-   * is under way (analysis, export, upload, Maximum pack), `waiting` while one is
+   * is under way (analysis, export), `waiting` while one is
    */
   | { status: 'restarting'; version: string; waiting: boolean }
   /** `version`: the update that failed to install (it can be tried again); null when checking failed */
   | { status: 'failed'; code: UpdateErrorCode; message: string; version: string | null }
-  /** a development build, or `PELLI_INSTANT_DISABLE_UPDATER=1` (packagers who update the app themselves) */
+  /** a development build, or `DUPIMG_DISABLE_UPDATER=1` (packagers who update the app themselves) */
   | { status: 'disabled' }
 
-/** `unsupported`: no update published for this kind of install; `signature`: not signed by Pelli, not installed. */
+/** `unsupported`: no update published for this kind of install; `signature`: not signed, not installed. */
 export type UpdateErrorCode = 'offline' | 'unsupported' | 'signature' | 'internal'
+
+/**
+ * Precision an analysis ran in. The app always analyses in 'standard' (the
+ * models shipped with it); 'maximum' only appears in projects and statistics
+ * from older versions that had the optional Maximum pack.
+ */
+export type Precision = 'standard' | 'maximum'
 
 export interface AppSettings {
   theme: Theme
@@ -716,16 +549,8 @@ export interface AppSettings {
    * fluid; false = every core at full priority (fastest).
    */
   background: boolean
-  /** 'maximum' is kept even while the pack is missing (analyses then run in 'standard') */
-  precision: Precision
   /** default criteria: every project opened for the first time starts from them */
   cull: CullSettings
-  /**
-   * anonymous usage statistics (random install id, never a photo, a file
-   * name or personal data); default true. Turning it off sends one last
-   * `telemetry_disabled` event, then nothing.
-   */
-  telemetry: boolean
   /** the welcome was finished once (first launch); default false */
   onboarded: boolean
   cacheDir: string
@@ -741,45 +566,6 @@ export interface CullApi {
   getSettings(): Promise<AppSettings>
   setSettings(patch: Partial<Omit<AppSettings, 'cacheDir' | 'cacheSizeBytes'>>): Promise<AppSettings>
   clearCache(): Promise<AppSettings>
-
-  /** optional Pelli account (a Pro or Ultra plan includes Plus) */
-  authStatus(): Promise<AuthState>
-  /** opens the browser on the Pelli consent page and returns the pending state */
-  authStart(): Promise<AuthState>
-  /** call every 2-5 s while pending */
-  authPoll(): Promise<AuthState>
-  authLogout(): Promise<AuthState>
-  /** refresh the account (its plan, so whether it includes Plus) */
-  refreshAccount(): Promise<AuthState>
-
-  plusStatus(): Promise<PlusStatus>
-  /** price of Plus in this language; null offline */
-  plusOffer(lang: Language): Promise<PlusOffer | null>
-  /** creates the checkout, opens it in the browser and returns its URL */
-  plusCheckout(lang: Language): Promise<{ url: string }>
-  /** one check of the pending checkout (every 3 s while the waiting dialog is open, and on window focus) */
-  plusPoll(): Promise<PlusStatus>
-  /** forgets the pending checkout */
-  plusCancelCheckout(): Promise<PlusStatus>
-  /** errors `invalidKey`, `otherDevice`, `revoked`, `offline` */
-  plusActivate(key: string): Promise<PlusStatus>
-  /** frees the licence for another computer; error `offline` (nothing changes) */
-  plusRelease(): Promise<PlusStatus>
-  /** what anonymous telemetry sends */
-  telemetryPreview(): Promise<TelemetryPreview>
-
-  /** state of the optional Maximum pack */
-  modelPack(): Promise<ModelPack>
-  /**
-   * Starts or resumes the download, returns immediately; progress via
-   * `model-pack` events. Error `plusRequired` without Plus, `diskFull` when
-   * `freeBytes` is too small, `offline` without network.
-   */
-  downloadModelPack(): Promise<void>
-  /** stops the download and keeps the part already downloaded */
-  cancelModelPack(): Promise<ModelPack>
-  /** deletes the pack (and its compiled cache); `precision` stays as set */
-  removeModelPack(): Promise<ModelPack>
 
   /** native folder picker; null when cancelled */
   pickFolder(): Promise<string | null>
@@ -813,19 +599,12 @@ export interface CullApi {
   setMarks(projectId: string, photoIds: string[], patch: Partial<UserMark>): Promise<PhotoView[]>
   /** large (2560 px) preview URL, generated on demand */
   largePreview(projectId: string, photoId: string): Promise<string>
-  /** AI search, part of Plus: error `plusRequired` without it */
+  /** AI search, computed on this computer */
   search(projectId: string, query: string): Promise<SearchHit[]>
-  /** statistics across every shoot, computed on this computer; `detail` only with Plus */
+  /** statistics across every shoot, computed on this computer */
   statsOverview(): Promise<StatsOverview>
 
   exportProject(projectId: string, options: ExportOptions): Promise<ExportReport>
-  listGalleries(): Promise<GallerySummary[]>
-  /** before sending the Selected photos: RAW files alone and the size of their embedded previews (local, no network) */
-  uploadCheck(projectId: string): Promise<UploadCheck>
-  /** returns immediately; progress via events */
-  uploadToPelli(projectId: string, request: UploadRequest): Promise<void>
-  cancelUpload(projectId: string): Promise<void>
-
   revealInFolder(path: string): Promise<void>
   /** opens a photo's original file in its default app */
   openPhoto(projectId: string, photoId: string): Promise<void>
@@ -854,12 +633,6 @@ export interface CullEvents {
   'analysis-error': { projectId: string; code: string; message: string }
   /** a conversion or shrink went one photo further */
   'transcode-progress': { projectId: string; done: number; total: number }
-  'upload-progress': UploadProgress
-  'upload-done': UploadReport & { projectId: string }
-  'upload-error': { projectId: string; code: string; message: string }
-  'auth-changed': AuthState
-  /** every state change of the Maximum pack, at most ~4 per second while downloading */
-  'model-pack': ModelPack
   /**
    * UI addition: photos changed outside an analysis (preview generated after
    * a scan, marks changed elsewhere…). The UI upserts them by id.
@@ -867,15 +640,12 @@ export interface CullEvents {
   'photos-updated': { projectId: string; photos: PhotoView[] }
   /** every change of the app's updates, at most ~8 per second while downloading */
   'update-status': UpdateStatus
-  /** every change of Plus: activation, payment received, release, revocation, sign-in/out with a Plus account */
-  plus: PlusStatus
 }
 
 /**
  * UI addition: error codes the interface handles specifically (the `code` of
  * HTTP bridge errors, of Tauri command errors `{ code, message }` and of
- * `analysis-error` / `upload-error` events). Any other code is shown with its
- * message.
+ * `analysis-error` events). Any other code is shown with its message.
  */
 export type ErrorCode =
   /** the OS refused access to the folder (macOS privacy, Windows ACL) */
@@ -886,30 +656,10 @@ export type ErrorCode =
   | 'noPhotos'
   /** AI models missing or corrupted (local analysis degraded) */
   | 'modelsMissing'
-  /** network unreachable (Pelli account, Plus, upload, Maximum pack) */
+  /** the engine could not be reached (HTTP development bridge) */
   | 'offline'
-  /** not enough free disk space (Maximum pack download) */
+  /** not enough free disk space (export) */
   | 'diskFull'
-  /** a downloaded model does not match its checksum (Maximum pack) */
-  | 'checksum'
-  /** a model of the Maximum pack loads but computes wrong results on this computer (or does not load); not retried at launch */
-  | 'checkFailed'
-  /** Pelli offers no Maximum pack file for this processor (a Pelli older than the app) */
-  | 'unsupported'
-  /** the Maximum pack of an older version is on disk, its new files are not: kept and used by nothing until the photographer downloads the update */
-  | 'updateRequired'
-  /** the feature is part of Plus (AI search, Maximum pack) */
-  | 'plusRequired'
-  /** licence key unknown */
-  | 'invalidKey'
-  /** licence key bound to another computer: release it there first */
-  | 'otherDevice'
-  /** licence refunded */
-  | 'revoked'
-  /** the Plus checkout expired or was cancelled before any payment */
-  | 'expired'
-  /** Pelli session expired or revoked */
-  | 'unauthorized'
   /** operation cancelled by the user */
   | 'cancelled'
   | 'internal'
@@ -920,23 +670,6 @@ export const COMMANDS = {
   getSettings: 'get_settings',
   setSettings: 'set_settings',
   clearCache: 'clear_cache',
-  authStatus: 'auth_status',
-  authStart: 'auth_start',
-  authPoll: 'auth_poll',
-  authLogout: 'auth_logout',
-  refreshAccount: 'refresh_account',
-  plusStatus: 'plus_status',
-  plusOffer: 'plus_offer',
-  plusCheckout: 'plus_checkout',
-  plusPoll: 'plus_poll',
-  plusCancelCheckout: 'plus_cancel_checkout',
-  plusActivate: 'plus_activate',
-  plusRelease: 'plus_release',
-  telemetryPreview: 'telemetry_preview',
-  modelPack: 'model_pack',
-  downloadModelPack: 'download_model_pack',
-  cancelModelPack: 'cancel_model_pack',
-  removeModelPack: 'remove_model_pack',
   pickFolder: 'pick_folder',
   listProjects: 'list_projects',
   openFolder: 'open_folder',
@@ -958,10 +691,6 @@ export const COMMANDS = {
   search: 'search',
   statsOverview: 'stats_overview',
   exportProject: 'export_project',
-  listGalleries: 'list_galleries',
-  uploadCheck: 'upload_check',
-  uploadToPelli: 'upload_to_pelli',
-  cancelUpload: 'cancel_upload',
   revealInFolder: 'reveal_in_folder',
   openPhoto: 'open_photo',
   revealPhoto: 'reveal_photo',
@@ -975,8 +704,7 @@ export const COMMANDS = {
  * Command arguments are sent as an object whose keys are the camelCase
  * parameter names above, e.g. `set_marks` ← `{ projectId, photoIds, patch }`,
  * `open_folder` ← `{ path, recursive }`, `start_analysis` ←
- * `{ projectId, settings }`, `plus_offer` / `plus_checkout` ← `{ lang }`,
- * `plus_activate` ← `{ key }`. (Tauri converts camelCase argument keys
+ * `{ projectId, settings }`. (Tauri converts camelCase argument keys
  * to the Rust snake_case parameters.)
  */
 export type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS]

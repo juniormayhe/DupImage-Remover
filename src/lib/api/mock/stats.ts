@@ -21,9 +21,9 @@ const TOP_CAMERAS = 5
 
 /**
  * The statistics of `crates/cull-engine/src/stats.rs`, from the simulated
- * shoots: the totals for everyone, the details with Plus.
+ * shoots.
  */
-export function mockStats(shoots: MockStatsShoot[], runs: MockRun[], plus: boolean): StatsOverview {
+export function mockStats(shoots: MockStatsShoot[], runs: MockRun[]): StatsOverview {
   const counts: DecisionCounts = { selected: 0, toReview: 0, rejected: 0 }
   const rejections: Partial<Record<RejectionKey, number>> = {}
   const changes: AiChanges = { calls: 0, rescued: 0, dropped: 0, toReview: 0, decided: 0 }
@@ -81,8 +81,6 @@ export function mockStats(shoots: MockStatsShoot[], runs: MockRun[], plus: boole
 
   const photos = rows.reduce((n, r) => n + r.photos, 0)
   const since = rows.length ? Math.min(...rows.map((r) => r.shotAt)) : null
-  if (!plus) return { photos, shoots: rows.length, since, detail: null }
-
   const speed: SpeedStats[] = (['standard', 'maximum'] as const).flatMap((precision) => {
     const of = runs.filter((r) => r.precision === precision)
     return of.length ? [{ precision, photos: of.reduce((n, r) => n + r.photos, 0), durationMs: of.reduce((n, r) => n + r.durationMs, 0) }] : []

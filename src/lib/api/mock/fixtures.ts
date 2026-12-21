@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Account, type AppInfo, type AppSettings, type Language, type Plan } from '@/lib/contract'
+import { DEFAULT_SETTINGS, type AppInfo, type AppSettings, type Language } from '@/lib/contract'
 import type { SceneKind } from '@/lib/procedural/types'
 import { WEDDING_SCENES } from './shoot'
 
@@ -52,56 +52,13 @@ export const SCENE_LABELS: Partial<Record<Language, Record<SceneKind, string>>> 
   },
 }
 
-/** Plans the mock can sign in with (`?mockPlan=`): the four Pelli plans and a running trial. */
-export type MockPlan = Plan | 'trial'
-export const MOCK_PLANS: MockPlan[] = ['free', 'lite', 'pro', 'ultra', 'trial']
-
-const PLAN_LABELS: Record<MockPlan, string> = { free: 'Gratuit', lite: 'Lite', pro: 'Pro', ultra: 'Ultra', trial: 'Essai Ultra' }
-
-/**
- * A signed-in Pelli account; Pro, Ultra and their trials include Plus. A free
- * account has no subscription and no running trial: Pelli's paywall, so no
- * gallery (`sendToGallery: false`), as Pelli answers.
- */
-export function mockAccount(plan: MockPlan): Account {
-  return {
-    name: 'Camille Dubois',
-    email: 'camille@studio-dubois.fr',
-    slug: 'camille-dubois',
-    avatarUrl: null,
-    plan: plan === 'trial' ? 'ultra' : plan,
-    planLabel: PLAN_LABELS[plan],
-    trialEndsAt: plan === 'trial' ? Date.now() + 11 * DAY : null,
-    lifetime: false,
-    plus: plan === 'pro' || plan === 'ultra' || plan === 'trial',
-    entitlements: { analyze: true, monthlyQuota: null, usedThisMonth: 0, resetsAt: 0, sendToGallery: plan !== 'free' },
-  }
-}
-
-/** Licence key the mock hands out after a purchase (`?mockPlus=active`). */
-export const MOCK_LICENSE_KEY = 'K7QM-4ZTP-9XRA-7K2Q'
-
-/**
- * Price of Plus as Pelli's `/plus/offer` answers it: euros in Europe,
- * dollars elsewhere, formatted in the requested language.
- */
-export function mockPlusOffer(lang: Language, currency: 'eur' | 'usd' = 'eur'): { amount: number; currency: 'eur' | 'usd'; label: string } {
-  const label = new Intl.NumberFormat(lang, { style: 'currency', currency, maximumFractionDigits: 0, currencyDisplay: 'narrowSymbol' })
-    .format(25)
-    .replace(/\u202f/g, '\u00a0')
-  return { amount: 2500, currency, label }
-}
-
-/** The events anonymous telemetry knows (contract §telemetry). */
-export const TELEMETRY_EVENTS = ['onboarding_completed', 'app_opened', 'analysis_completed', 'export_completed', 'plus_activated', 'telemetry_disabled']
-
 export const MOCK_APP_INFO: AppInfo = {
   version: '1.1.3',
   platform: 'macos',
   arch: 'aarch64',
   accelerator: 'CPU',
   modelsReady: true,
-  capabilities: { faces: true, eyes: true, embeddings: true, aesthetic: true, textSearch: true, maximum: false },
+  capabilities: { faces: true, eyes: true, embeddings: true, aesthetic: true, textSearch: true },
   cpuThreads: 10,
   memoryBytes: 16 * 1024 ** 3,
   cpuCores: 10,
@@ -111,13 +68,13 @@ export const MOCK_APP_INFO: AppInfo = {
 export const MOCK_UPDATE_VERSION = '1.1.0'
 
 /** Its release notes, written like a CHANGELOG.md section (English, then French). */
-export const MOCK_UPDATE_NOTES = `- **Send to a Pelli gallery** straight from the export.
+export const MOCK_UPDATE_NOTES = `- **Convert to JPEG** straight from the review.
 - Faster grid on shoots of 5,000 photos.
 - Fixes for Fujifilm RAF previews.
 
 <details><summary>Français</summary>
 
-- **Envoi vers une galerie Pelli**, directement depuis l’export.
+- **Conversion en JPEG**, directement depuis la revue.
 - Grille plus rapide sur les séances de 5 000 photos.
 - Corrections des aperçus RAF de Fujifilm.
 
@@ -128,11 +85,9 @@ export const MOCK_SETTINGS: AppSettings = {
   language: 'fr',
   acceleration: 'auto',
   background: false,
-  precision: 'standard',
   cull: { ...DEFAULT_SETTINGS },
-  telemetry: false,
   onboarded: true,
-  cacheDir: '/Users/camille/Library/Caches/io.pelli.instant',
+  cacheDir: '/Users/camille/Library/Caches/io.github.juniormayhe.dupimg-remover',
   cacheSizeBytes: 1_934_000_000,
 }
 
@@ -317,24 +272,6 @@ export const NEW_FOLDER = {
   count: 1186,
   seed: 91,
 }
-
-export interface MockGalleryDef {
-  id: string
-  title: string
-  slug: string
-  status: string
-  imageCount: number
-  daysAgo: number
-  seed: number
-}
-
-export const MOCK_GALLERIES: MockGalleryDef[] = [
-  { id: 'gal-1', title: 'Mariage Inès & Karim', slug: 'mariage-ines-karim', status: 'published', imageCount: 642, daysAgo: 18, seed: 21 },
-  { id: 'gal-2', title: 'Séance couple Manon & Hugo', slug: 'seance-manon-hugo', status: 'published', imageCount: 86, daysAgo: 25, seed: 33 },
-  { id: 'gal-3', title: 'Mariage Sarah & Paul', slug: 'mariage-sarah-paul', status: 'published', imageCount: 518, daysAgo: 61, seed: 55 },
-  { id: 'gal-4', title: 'Famille Le Gall', slug: 'famille-le-gall', status: 'draft', imageCount: 0, daysAgo: 2, seed: 64 },
-  { id: 'gal-5', title: 'EVJF Clara', slug: 'evjf-clara', status: 'published', imageCount: 134, daysAgo: 90, seed: 72 },
-]
 
 export function daysAgo(days: number, now = Date.now()): number {
   return Math.round(now - days * DAY)

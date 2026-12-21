@@ -9,10 +9,10 @@ interface Light {
 }
 
 /**
- * Three lights per step, Pelli violets only: the brand violet, its lighter
+ * Three lights per step, brand violets only: the brand violet, its lighter
  * tint and a deep indigo. Each step moves them where its visual is, so the
  * light travels with the story (the orb, the scanned photos, the keys, the
- * Lightroom window, the two precision cards, the last orb).
+ * Lightroom window, the last orb).
  */
 const MOODS: Light[][] = [
   // welcome: a halo around the orb, a faint lilac rising from below
@@ -38,12 +38,6 @@ const MOODS: Light[][] = [
     { x: 62, y: 40, size: 66, opacity: 0.46 },
     { x: 20, y: 88, size: 50, opacity: 0.24 },
     { x: 92, y: 10, size: 50, opacity: 0.3 },
-  ],
-  // precision: one light behind each card
-  [
-    { x: 36, y: 40, size: 50, opacity: 0.44 },
-    { x: 66, y: 42, size: 50, opacity: 0.3 },
-    { x: 50, y: 100, size: 80, opacity: 0.3 },
   ],
   // ready: gathered and brighter, behind the orb
   [

@@ -1,19 +1,17 @@
-//! Pelli Instant desktop shell.
+//! DupImg Remover desktop shell.
 //!
 //! Thin layer over `cull-engine`: every command of `src/lib/contract.ts` is
 //! routed to [`cull_engine::commands::dispatch`] by a single invoke handler
 //! (but the app updates, answered by [`updates`]), engine events are
 //! re-emitted as Tauri events, previews are served by the asset protocol
-//! (scope = cache dir + opened project folders), the Pelli token lives in
-//! the OS keychain, and the engine's services (telemetry, the daily licence
-//! check) start with the app.
+//! (scope = cache dir + opened project folders).
 //!
-//! Logs go to the terminal and to `pelli-instant.log` in the app's log
-//! folder (macOS `~/Library/Logs/io.pelli.instant`, Windows
-//! `%LOCALAPPDATA%\io.pelli.instant\logs`), 5 MB a file, the 3 latest kept:
-//! a release build on Windows has no console to read them from. The file
-//! holds only the Maximum pack's, the models', the start's and the updates'
-//! records, redacted.
+//! Logs go to the terminal and to `dupimg-remover.log` in the app's log
+//! folder (macOS `~/Library/Logs/io.github.juniormayhe.dupimg-remover`,
+//! Windows `%LOCALAPPDATA%\io.github.juniormayhe.dupimg-remover\logs`), 5 MB a
+//! file, the 3 latest kept: a release build on Windows has no console to
+//! read them from. The file holds only the models', the start's and the
+//! updates' records, redacted.
 
 mod updates;
 
@@ -73,10 +71,6 @@ const COMMANDS: &[&str] = &[
     "search",
     "stats_overview",
     "export_project",
-    "list_galleries",
-    "upload_check",
-    "upload_to_pelli",
-    "cancel_upload",
     "reveal_in_folder",
     "open_external",
 ];
@@ -116,7 +110,7 @@ impl EventSink for TauriEvents {
 struct TauriHost(AppHandle);
 
 fn host_err(e: impl std::fmt::Display) -> EngineError {
-    EngineError::Remote { code: "internal".into(), message: e.to_string() }
+    EngineError::Failed { code: "internal".into(), message: e.to_string() }
 }
 
 impl Host for TauriHost {
@@ -136,10 +130,6 @@ impl Host for TauriHost {
         self.0.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(host_err)
     }
 
-    fn device_name(&self) -> String {
-        whoami::devicename().unwrap_or_else(|_| "Pelli Instant".into())
-    }
-
     fn app_version(&self) -> String {
         self.0.package_info().version.to_string()
     }
@@ -151,55 +141,10 @@ impl Host for TauriHost {
     }
 }
 
-/// Pelli token in the macOS Keychain / Windows Credential Manager.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-struct KeychainSecrets;
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-impl KeychainSecrets {
-    fn entry() -> EngineResult<keyring::Entry> {
-        keyring::Entry::new("io.pelli.instant", "pelli-account").map_err(host_err)
-    }
-}
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-impl cull_engine::account::SecretStore for KeychainSecrets {
-    fn get(&self) -> Option<String> {
-        Self::entry().ok()?.get_password().ok()
-    }
-    fn set(&self, token: &str) -> EngineResult<()> {
-        Self::entry()?.set_password(token).map_err(host_err)
-    }
-    fn delete(&self) -> EngineResult<()> {
-        match Self::entry()?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(host_err(e)),
-        }
-    }
-}
-
-/// The keychain in release builds. A debug build is signed anew at every
-/// build, so macOS would ask for the keychain password at each launch: it
-/// keeps the token in the local library instead, like Linux.
-fn secrets() -> Option<Arc<dyn cull_engine::account::SecretStore>> {
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    {
-        if cfg!(debug_assertions) {
-            None
-        } else {
-            Some(Arc::new(KeychainSecrets))
-        }
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        None
-    }
-}
-
-/// Models: `PELLI_CULL_MODELS`, else bundled resources, else `../models`
+/// Models: `DUPIMG_MODELS`, else bundled resources, else `../models`
 /// next to the sources (dev).
 fn models_dir(app: &AppHandle) -> PathBuf {
-    if let Ok(dir) = std::env::var("PELLI_CULL_MODELS") {
+    if let Ok(dir) = std::env::var("DUPIMG_MODELS") {
         return PathBuf::from(dir);
     }
     if let Ok(res) = app.path().resource_dir() {
@@ -227,7 +172,7 @@ fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         .clear_targets()
         .targets([
             Target::new(TargetKind::Stdout).format(redacted_line),
-            Target::new(TargetKind::LogDir { file_name: Some("pelli-instant".into()) })
+            Target::new(TargetKind::LogDir { file_name: Some("dupimg-remover".into()) })
                 .filter(file_log_allowed)
                 .format(redacted_line),
         ])
@@ -243,7 +188,7 @@ fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 /// name), nor the telemetry payloads, nor other crates (HTTP clients, the
 /// webview).
 const FILE_LOG_MODULES: &[&str] =
-    &["cull_engine::modelpack", "cull_ml", "pelli_cull_app_lib::diagnostics", "pelli_cull_app_lib::updates"];
+    &["cull_engine::modelpack", "cull_ml", "dupimg_remover_app_lib::diagnostics", "dupimg_remover_app_lib::updates"];
 
 /// What the log file keeps: [`FILE_LOG_MODULES`], Info and above.
 fn file_log_allowed(meta: &log::Metadata) -> bool {
@@ -274,11 +219,11 @@ const LOG_FILE_BYTES: u128 = 5 * 1024 * 1024;
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     log::info!(
-        target: "pelli_cull_app_lib::diagnostics",
-        "Pelli Instant {} on {} {}",
+        target: "dupimg_remover_app_lib::diagnostics",
+        "DupImg Remover {} on {} {}",
         env!("CARGO_PKG_VERSION"),
-        cull_engine::pelli::os(),
-        cull_engine::telemetry::arch()
+        cull_engine::system::platform(),
+        cull_engine::system::arch()
     );
     let data_dir = handle.path().app_data_dir()?;
     let cache_dir = handle.path().app_cache_dir()?.join("previews");
@@ -291,9 +236,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         pack_dir: None,
         url_mapper: Arc::new(|p: &Path| asset_url(p)),
         events: Arc::new(TauriEvents(handle.clone())),
-        secrets: secrets(),
     })?;
-    engine.start_services();
     app.manage(AppState { engine, host: Arc::new(TauriHost(handle.clone())) });
     updates::start(&handle);
     Ok(())
@@ -343,7 +286,7 @@ pub fn run() {
             true
         })
         .run(tauri::generate_context!())
-        .expect("error while running Pelli Instant");
+        .expect("error while running DupImg Remover");
 }
 
 #[cfg(test)]
@@ -358,13 +301,13 @@ mod tests {
         assert!(allowed("cull_engine::modelpack", Level::Warn));
         assert!(allowed("cull_ml::maximum", Level::Info));
         assert!(allowed("cull_ml", Level::Info));
-        assert!(allowed("pelli_cull_app_lib::diagnostics", Level::Info));
-        assert!(allowed("pelli_cull_app_lib::updates", Level::Warn));
+        assert!(allowed("dupimg_remover_app_lib::diagnostics", Level::Info));
+        assert!(allowed("dupimg_remover_app_lib::updates", Level::Warn));
         assert!(!allowed("cull_engine::modelpack", Level::Debug), "Info and above");
         assert!(!allowed("cull_engine::telemetry", Level::Info), "telemetry payloads");
         assert!(!allowed("cull_engine::pipeline", Level::Warn), "photo names");
         assert!(!allowed("cull_engine::upload", Level::Warn));
-        assert!(!allowed("pelli_cull_app_lib", Level::Warn), "command errors name folders");
+        assert!(!allowed("dupimg_remover_app_lib", Level::Warn), "command errors name folders");
         assert!(!allowed("cull_mlx", Level::Warn));
         assert!(!allowed("ureq::unversioned", Level::Info), "HTTP clients");
         assert!(!allowed("tao::platform_impl", Level::Warn));

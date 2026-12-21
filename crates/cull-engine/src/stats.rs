@@ -8,7 +8,7 @@
 //! library keeps ([`crate::store::Store::run_totals`]).
 //!
 //! The totals (photos, shoots, since when) are for everyone; the details are
-//! part of Pelli Instant Plus.
+//! part of Plus.
 
 use crate::store::ProjectRow;
 use crate::view::{reason_key, DecisionCounts};
@@ -296,9 +296,8 @@ impl Engine {
             let state = self.state(&project.id)?;
             totals.add(project, &state.lock());
         }
-        let plus = self.plus_active();
-        let runs = if plus { self.store.lock().run_totals()? } else { Vec::new() };
-        Ok(totals.overview(plus, runs))
+        let runs = self.store.lock().run_totals()?;
+        Ok(totals.overview(true, runs))
     }
 }
 
@@ -528,18 +527,10 @@ mod tests {
         assert_eq!(overview, StatsOverview { photos: 1, shoots: 1, since: Some(JULY), detail: None });
     }
 
-    fn sign_in_with_plus(engine: &Engine) {
-        let account = crate::pelli::Account { plan: crate::pelli::Plan::Pro, plus: true, ..Default::default() };
-        engine.kv_set("pelli.token", "bearer").unwrap();
-        engine.kv_set("pelli.account", &serde_json::to_string(&account).unwrap()).unwrap();
-    }
-
     #[test]
     fn an_empty_library() {
         let tmp = tempfile::tempdir().unwrap();
         let engine = test_engine(tmp.path(), Arc::new(crate::NullSink));
-        assert_eq!(engine.stats_overview().unwrap(), StatsOverview::default());
-        sign_in_with_plus(&engine);
         let overview = engine.stats_overview().unwrap();
         assert_eq!(overview, StatsOverview { detail: Some(StatsDetail::default()), ..Default::default() });
     }
@@ -561,10 +552,8 @@ mod tests {
         // Not analysed yet: no photo sorted.
         assert_eq!(engine.stats_overview().unwrap().photos, 0);
         let summary = engine.analyze_blocking(&project.id, CullSettings::default()).unwrap();
-        let free = engine.stats_overview().unwrap();
-        assert_eq!((free.photos, free.shoots, free.detail.is_none()), (3, 1, true));
-
-        sign_in_with_plus(&engine);
+        let all = engine.stats_overview().unwrap();
+        assert_eq!((all.photos, all.shoots, all.detail.is_some()), (3, 1, true));
         let speed = engine.stats_overview().unwrap().detail.unwrap().speed;
         assert_eq!(
             speed,

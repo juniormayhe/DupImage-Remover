@@ -11,8 +11,7 @@
 //!
 //! Re-running is incremental: photos whose file, and models, did not change
 //! are skipped; a missing thumbnail only triggers a decode. An analysis the
-//! app started runs in Maximum precision only with Plus, and its end is
-//! reported to the anonymous telemetry ([`crate::telemetry`]). Every run
+//! app started always runs in Standard precision. Every run
 //! that measured photos is kept in the library, for the measured speed of
 //! the statistics ([`crate::stats`]).
 //!
@@ -346,8 +345,8 @@ pub(crate) struct AnalysisJob<'a> {
     pub(crate) engine: &'a Arc<Engine>,
     pub(crate) project: ProjectRow,
     pub(crate) cancel: Arc<AtomicBool>,
-    /// Started by the app: Maximum precision needs Plus, and the end is
-    /// reported to the telemetry. Not the CLI nor tests.
+    /// Started by the app: always Standard precision (the app cannot get
+    /// the Maximum pack). Not the CLI nor tests.
     pub(crate) app: bool,
 }
 
@@ -362,14 +361,14 @@ impl AnalysisJob<'_> {
         self.engine.events().emit("analysis-progress", v);
     }
 
-    /// Maximum precision is set, and allowed: Plus in the app (the CLI and
-    /// tests read a prepared pack freely).
+    /// Maximum precision is set, outside the app (the CLI and tests read a
+    /// prepared pack).
     fn wants_maximum(&self) -> bool {
-        self.engine.settings.read().precision == Precision::Maximum && (!self.app || self.engine.plus_active())
+        !self.app && self.engine.settings.read().precision == Precision::Maximum
     }
 
     pub(crate) fn run(self) -> Result<AnalysisSummary> {
-        let _awake = crate::system::KeepAwake::new("Pelli Instant: analysing photos");
+        let _awake = crate::system::KeepAwake::new("DupImg Remover: analysing photos");
         let engine = self.engine;
         let pid = self.project.id.clone();
         let started = Instant::now();
@@ -412,7 +411,7 @@ impl AnalysisJob<'_> {
         drop(maximum);
         engine.release_maximum_models();
         if let Ok(summary) = &result {
-            let (photos, raw, jpeg) = analysed_in_run(&todo, &state.lock().analyses, started_ms);
+            let (photos, _raw, _jpeg) = analysed_in_run(&todo, &state.lock().analyses, started_ms);
             // The measured speed of the statistics, kept in the library.
             if photos > 0 {
                 let saved =
@@ -420,22 +419,6 @@ impl AnalysisJob<'_> {
                 if let Err(e) = saved {
                     log::warn!("analysis run not saved: {e}");
                 }
-            }
-            if photos > 0 && self.app {
-                engine.track(
-                    "analysis_completed",
-                    serde_json::json!({
-                        "photos": photos,
-                        "raw": raw,
-                        "jpeg": jpeg,
-                        "seconds": (summary.duration_ms as f64 / 100.0).round() / 10.0,
-                        "precision": summary.precision,
-                        "selected": summary.counts.selected,
-                        "toReview": summary.counts.to_review,
-                        "rejected": summary.counts.rejected,
-                        "groups": summary.groups,
-                    }),
-                );
             }
         }
         result
@@ -478,7 +461,7 @@ impl AnalysisJob<'_> {
             .thread_name(|i| format!("cull-worker-{i}"))
             .start_handler(move |_| crate::system::set_worker_priority(background))
             .build()
-            .map_err(|e| EngineError::Remote { code: "threads".into(), message: e.to_string() })?;
+            .map_err(|e| EngineError::Failed { code: "threads".into(), message: e.to_string() })?;
 
         let (tx, rx) = crossbeam_channel::bounded::<AnalysisRow>(512);
         std::thread::scope(|scope| -> Result<()> {
@@ -754,10 +737,10 @@ mod tests {
         assert_eq!(analysed_in_run(&todo, &analyses, 5), (0, 0, 0));
     }
 
-    /// Maximum precision needs Plus in the app (Standard otherwise); the CLI
-    /// reads a prepared pack freely. Search needs Plus.
+    /// The app analyses in Standard precision; the CLI reads a prepared
+    /// pack. Search is open to everyone.
     #[test]
-    fn maximum_precision_and_search_need_plus_in_the_app() {
+    fn maximum_precision_only_outside_the_app_and_search_is_open() {
         let tmp = tempfile::tempdir().unwrap();
         let engine = crate::testing::test_engine(tmp.path(), Arc::new(crate::NullSink));
         let shoot = tmp.path().join("shoot");
@@ -774,14 +757,10 @@ mod tests {
             cancel: Arc::new(AtomicBool::new(false)),
             app,
         };
-        assert!(!job(true).wants_maximum(), "the app without Plus: Standard");
+        assert!(!job(true).wants_maximum(), "the app: Standard");
         assert!(job(false).wants_maximum(), "the CLI");
-        assert_eq!(engine.search(&project.id, "a dog").unwrap_err().code(), "plusRequired");
-        let account = crate::pelli::Account { plus: true, ..Default::default() };
-        engine.kv_set("pelli.token", "t").unwrap();
-        engine.kv_set("pelli.account", &serde_json::to_string(&account).unwrap()).unwrap();
-        assert!(job(true).wants_maximum(), "the app with Plus");
-        assert_eq!(engine.search(&project.id, "a dog").unwrap_err().code(), "modelsMissing", "past the gate");
+        // No gate: without models, search says the models are missing.
+        assert_eq!(engine.search(&project.id, "a dog").unwrap_err().code(), "modelsMissing");
         engine
             .set_settings(crate::settings::SettingsPatch { precision: Some(Precision::Standard), ..Default::default() })
             .unwrap();
@@ -805,7 +784,6 @@ mod tests {
             pack_dir: None,
             url_mapper: Arc::new(|p: &Path| p.display().to_string()),
             events: Arc::new(crate::NullSink),
-            secrets: None,
         })
         .unwrap();
         engine.set_worker_threads(Some(2));

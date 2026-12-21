@@ -1,53 +1,32 @@
-//! Pelli Instant engine.
+//! DupImg Remover engine.
 //!
 //! Owns the library (SQLite), the preview cache, the analysis pipeline and
-//! the decisions. Hosts (the Tauri desktop shell, the `pelli-cull` CLI and its
+//! the decisions. Hosts (the Tauri desktop shell, the `dupimg-cull` CLI and its
 //! HTTP dev bridge) call [`Engine`] methods — one per command of
 //! `src/lib/contract.ts` — and receive events through an [`EventSink`].
 //!
 //! Threading: every method is blocking and thread-safe; long jobs (analysis,
 //! upload) run on their own threads and report through events.
 //!
-//! # Free, unlimited, no account
+//! # Offline
 //!
-//! Everything runs on the photographer's computer, and sorting needs no
-//! account and counts nothing. **Pelli Instant Plus** ([`plus`]: a licence
-//! bought for this device, or a Pelli Pro/Ultra account) unlocks the Maximum
-//! pack ([`modelpack`]), AI search and the detailed statistics ([`stats`]),
-//! computed on this computer like everything else. The optional Pelli account
-//! ([`account`]) also sends photos to a Pelli gallery ([`upload`]).
-//! Anonymous usage statistics go to Pelli unless turned off ([`telemetry`]).
-//!
-//! The hosts call [`Engine::start_services`] once the engine is open
-//! (telemetry, the daily licence check); the CLI's batch analysis does not,
-//! so it never talks to Pelli.
-//!
-//! A release build talks to the Pelli chosen when it was compiled
-//! (`PELLI_API_URL`, default `https://app.pelli.io`) and ignores
-//! `PELLI_API_URL` at run time; only debug builds (`pnpm tauri dev`, `pnpm
-//! app:fake-pelli`) can be pointed at another Pelli, such as
-//! `scripts/fake-pelli.mjs`, without rebuilding ([`pelli::api_url`]).
+//! Everything runs on the photographer's computer: the app talks to no
+//! server. AI search and the statistics are computed locally too.
 
-pub mod account;
 pub mod cleanup;
 pub mod commands;
 pub mod export;
 pub mod modelpack;
-pub mod pelli;
 pub mod pipeline;
-pub mod plus;
 pub mod query;
 pub mod redact;
 pub mod settings;
 pub mod stats;
 pub mod store;
 pub mod system;
-pub mod telemetry;
 #[cfg(test)]
 mod testing;
 pub mod transcode;
-pub mod upload;
-mod uploader;
 pub mod view;
 
 use crate::pipeline::{AnalysisJob, OwnedFacts};
@@ -101,16 +80,16 @@ pub enum EngineError {
     Cancelled,
     #[error("natural-language search needs the CLIP models")]
     SearchUnavailable,
-    /// AI search and the Maximum pack need Pelli Instant Plus.
-    #[error("this needs Pelli Instant Plus")]
-    PlusRequired,
     /// Not enough free disk space for the Maximum pack.
     #[error("not enough disk space: {needed} bytes needed, {free} free")]
     DiskFull { needed: u64, free: u64 },
-    /// Pelli API error (snake_case code from Pelli, or one of the engine's
-    /// own: `network`, `bad_response`, `signed_out`…).
+    /// A job stopped on a bug (a panic).
+    #[error("internal error")]
+    Internal,
+    /// Anything else, with its contract code (`invalidArgument`,
+    /// `unsupported`, `unknownCommand`…).
     #[error("{code}: {message}")]
-    Remote { code: String, message: String },
+    Failed { code: String, message: String },
 }
 
 impl EngineError {
@@ -150,15 +129,9 @@ impl EngineError {
             EngineError::AlreadyRunning => "alreadyRunning",
             EngineError::SearchUnavailable => "modelsMissing",
             EngineError::Cancelled => "cancelled",
-            EngineError::PlusRequired => "plusRequired",
             EngineError::DiskFull { .. } => "diskFull",
-            EngineError::Remote { code, .. } => match code.as_str() {
-                "network" => "offline",
-                "unauthorized" | "missing_token" | "invalid_token" | "account_unavailable" | "signed_out" => {
-                    "unauthorized"
-                }
-                other => other,
-            },
+            EngineError::Internal => "internal",
+            EngineError::Failed { code, .. } => code,
         }
     }
 }
@@ -197,9 +170,6 @@ pub struct EngineConfig {
     pub pack_dir: Option<PathBuf>,
     pub url_mapper: UrlMapper,
     pub events: Arc<dyn EventSink>,
-    /// Keeps the Pelli access token (OS keychain on desktop). `None` = the
-    /// local library.
-    pub secrets: Option<Arc<dyn account::SecretStore>>,
 }
 
 pub fn now_ms() -> i64 {
@@ -239,14 +209,6 @@ pub const ANALYSIS_EDGE: u32 = 1440;
 // In-memory state of an open project
 // ---------------------------------------------------------------------------
 
-/// SHA-256 (hex) of bytes, for tests.
-#[cfg(test)]
-pub(crate) fn sha256_hex_for_tests(data: &[u8]) -> String {
-    let dir = tempfile::tempdir().unwrap();
-    let p = dir.path().join("f");
-    std::fs::write(&p, data).unwrap();
-    cull_ml::sha256_file(&p).unwrap()
-}
 
 #[cfg(test)]
 mod tests {
@@ -357,17 +319,11 @@ pub struct Engine {
     pub(crate) states: Mutex<HashMap<String, Arc<Mutex<ProjectState>>>>,
     running: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub(crate) settings: RwLock<settings::AppSettings>,
-    pub(crate) secrets: Option<Arc<dyn account::SecretStore>>,
-    pub(crate) uploads: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Exports under way ([`Counted`]).
     pub(crate) exports: AtomicUsize,
     /// Conversions/shrinks under way, by project, with their stop flag.
     pub(crate) transcodes: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub(crate) pack: modelpack::PackManager,
-    /// Origin of the Pelli API ([`pelli::api_url`]).
-    pub(crate) api_url: RwLock<String>,
-    pub(crate) plus: plus::PlusState,
-    pub(crate) telemetry: telemetry::Telemetry,
     /// Analysis worker threads forced by the host (CLI benchmarks), instead
     /// of the count derived from the settings.
     worker_override: RwLock<Option<usize>>,
@@ -378,16 +334,11 @@ impl Engine {
         std::fs::create_dir_all(&config.cache_dir).map_err(|e| EngineError::io(&config.cache_dir, e))?;
         let store = Store::open(&config.data_dir.join("library.sqlite"))?;
         let settings = settings::AppSettings::load(&store, &config.cache_dir);
-        let secrets = config.secrets.clone();
         let pack = modelpack::PackManager::new(
             config.pack_dir.clone().unwrap_or_else(|| config.data_dir.join("models").join("maximum")),
         );
         let engine = Arc::new(Engine {
-            secrets,
             pack,
-            api_url: RwLock::new(pelli::api_url()),
-            plus: plus::PlusState::new(),
-            telemetry: telemetry::Telemetry::default(),
             worker_override: RwLock::new(None),
             config,
             store: Mutex::new(store),
@@ -395,7 +346,6 @@ impl Engine {
             models_error: RwLock::new(None),
             states: Mutex::new(HashMap::new()),
             running: Mutex::new(HashMap::new()),
-            uploads: Mutex::new(HashMap::new()),
             exports: AtomicUsize::new(0),
             transcodes: Mutex::new(HashMap::new()),
             settings: RwLock::new(settings),
@@ -403,22 +353,6 @@ impl Engine {
         engine.reload_models();
         engine.init_model_pack();
         Ok(engine)
-    }
-
-    /// What a host starts once the engine is open: telemetry, today's
-    /// `app_opened`, and the daily check of the Plus licence, in the
-    /// background. An engine never started (the CLI's batch analysis, tests)
-    /// sends nothing to Pelli.
-    pub fn start_services(self: &Arc<Self>) {
-        self.start_telemetry();
-        let engine = self.clone();
-        let spawned = std::thread::Builder::new().name("services".into()).spawn(move || {
-            engine.app_opened();
-            engine.verify_license_if_due();
-        });
-        if let Err(e) = spawned {
-            log::warn!("cannot start the background services: {e}");
-        }
     }
 
     /// ONNX Runtime options from the settings.
@@ -747,18 +681,17 @@ impl Engine {
     }
 
     /// A job the photographer started is under way: an analysis, an export,
-    /// an upload to Pelli or the Maximum pack (download, preparation). The
+    /// or the Maximum pack's preparation. The
     /// desktop shell installs an app update only once none is.
     pub fn busy(&self) -> bool {
         !self.running.lock().is_empty()
-            || !self.uploads.lock().is_empty()
             || self.exports.load(Ordering::SeqCst) > 0
             || self.pack.is_busy()
     }
 
     /// Start (or resume) the analysis of a project in the background.
     /// Photos already analysed with the same file and models are skipped.
-    /// Maximum precision needs Plus (Standard otherwise).
+    /// The app analyses in Standard precision.
     pub fn start_analysis(self: &Arc<Self>, project_id: &str, settings: CullSettings) -> Result<()> {
         let mut row = self.project_row(project_id)?;
         let cancel = {
@@ -781,7 +714,7 @@ impl Engine {
                 let job = AnalysisJob { engine: &engine, project: row, cancel, app: true };
                 let result =
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.run())).unwrap_or_else(|_| {
-                        Err(EngineError::Remote { code: "internal".into(), message: "internal error".into() })
+                        Err(EngineError::Internal)
                     });
                 if let Err(e) = result {
                     log::error!("analysis failed: {e}");
@@ -861,15 +794,11 @@ impl Engine {
         Ok(self.url_for(&self.large_preview_path(project_id, photo_id)?))
     }
 
-    /// Natural-language search over CLIP embeddings, best first (Plus
-    /// only). The query is embedded by the text tower of the CLIP model that
+    /// Natural-language search over CLIP embeddings, best first The query is embedded by the text tower of the CLIP model that
     /// analysed the project (ViT-B/32 in Standard precision, ViT-L/14 in
     /// Maximum: their embeddings are not comparable), and only photos
     /// analysed by that model are ranked.
     pub fn search(&self, project_id: &str, query: &str) -> Result<Vec<SearchHit>> {
-        if !self.plus_active() {
-            return Err(EngineError::PlusRequired);
-        }
         let prompt = query::to_clip_prompt(query);
         let maximum = self.project_row(project_id)?.precision == Some(cull_types::Precision::Maximum);
         let q = if maximum {

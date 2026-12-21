@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Download the models of Pelli Instant listed in models/manifest.json into
+// Download the models of DupImg Remover listed in models/manifest.json into
 // models/ (or --dir), verifying sizes and SHA-256 checksums. Idempotent: a
 // file already present with the right checksum is left alone.
 //
@@ -19,16 +19,9 @@
 //   node scripts/fetch-models.mjs --strict   # an optional model that cannot be fetched is an error
 //                                            #   (installers); otherwise a warning
 //
-// The Maximum pack is part of Pelli Instant Plus: the manifest has no URL for
-// it, so --maximum (and --all) needs one of
-//   PELLI_INSTANT_LICENSE=<licence token>   asks Pelli for short-lived URLs (POST /api/cull/models on
-//                                           PELLI_API_URL, default https://app.pelli.io). The token is
-//                                           the one the app keeps once Plus is active (the JSON value
-//                                           itself is accepted too):
-//                                           sqlite3 "$HOME/Library/Application Support/io.pelli.instant/library.sqlite" \
-//                                             "SELECT value FROM kv WHERE key = 'plus.license'"
-//   PELLI_MODELS_BASE_URL=<your own copy>   downloads <base>/<file name> (http allowed)
-// Without either, its files are skipped (an error with --strict or --only).
+// The Maximum pack has no URL in the manifest: --maximum (and --all) needs
+//   DUPIMG_MODELS_BASE_URL=<your own copy>  downloads <base>/<file name> (http allowed)
+// Without it, its files are skipped (an error with --strict or --only).
 
 import { createHash } from 'node:crypto'
 import {
@@ -137,7 +130,7 @@ async function send(url, { method = 'GET', body } = {}) {
   const secure = url.protocol === 'https:'
   const proxy = secure ? proxyFor(url) : null
   const socket = proxy ? await tunnel(proxy, url) : null
-  const headers = { 'User-Agent': 'pelli-cull-fetch-models/1 (+https://pelli.io)' }
+  const headers = { 'User-Agent': 'dupimg-fetch-models/1' }
   if (body) Object.assign(headers, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) })
   return new Promise((resolve, reject) => {
     const req = (secure ? https : http).request(url, {
@@ -169,34 +162,12 @@ async function get(urlString, redirects = 0) {
 }
 
 // The Maximum pack's URLs (see the top of this file), asked once.
-let maximumUrls = null
 
 async function urlsOf(m, arch) {
   if (m.url) return [m.url, ...(m.mirrors ?? [])]
-  const base = process.env.PELLI_MODELS_BASE_URL?.trim()
+  const base = process.env.DUPIMG_MODELS_BASE_URL?.trim()
   if (base) return [`${base.replace(/\/+$/, '')}/${m.file}`]
-  let license = process.env.PELLI_INSTANT_LICENSE?.trim()
-  if (!license) {
-    throw new Error('part of Pelli Instant Plus: set PELLI_INSTANT_LICENSE or PELLI_MODELS_BASE_URL (see the top of this script)')
-  }
-  if (license.startsWith('{')) license = JSON.parse(license).token
-  maximumUrls ??= (async () => {
-    const api = (process.env.PELLI_API_URL?.trim() || 'https://app.pelli.io').replace(/\/+$/, '')
-    const ask = async (body) => {
-      const res = await send(new URL(`${api}/api/cull/models`), { method: 'POST', body: JSON.stringify(body) })
-      const chunks = []
-      for await (const chunk of res) chunks.push(chunk)
-      return { status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }
-    }
-    // A Pelli older than `arch` refuses the field (400): asked again without it (the 1.1.0 files).
-    let { status, text } = await ask({ license, arch })
-    if (status === 400) ({ status, text } = await ask({ license }))
-    if (status !== 200) throw new Error(`POST ${api}/api/cull/models: HTTP ${status} ${text.slice(0, 200)}`)
-    return new Map(JSON.parse(text).files.map((f) => [f.file, f.url]))
-  })()
-  const url = (await maximumUrls).get(m.file)
-  if (!url) throw new Error(`Pelli gave no URL for ${m.file} (${arch})`)
-  return [url]
+  throw new Error('the Maximum pack needs DUPIMG_MODELS_BASE_URL (see the top of this script)')
 }
 
 // ---------------------------------------------------------------------------

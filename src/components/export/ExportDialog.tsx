@@ -1,52 +1,39 @@
-import { Button, Modal, ModalBody, ModalContent, ModalFooter, Spinner } from '@heroui/react'
+import { Button, Modal, ModalBody, ModalContent, ModalFooter } from '@heroui/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, FolderInput, FolderOpen, HardDrive, Images, Tags, UploadCloud, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DECISION_BG } from '@/components/ui/Decision'
-import type { ExportOptions, UploadRequest } from '@/lib/contract'
+import type { ExportOptions } from '@/lib/contract'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber, shortenPath } from '@/lib/format'
-import { galleryAccess } from '@/lib/gallery'
 import { useI18nStore, useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 import { useExportStore } from '@/store/export-store'
 import { DEFAULT_XMP_MAPPING, usePrefsStore, xmpExportMapping } from '@/store/prefs-store'
 import { useReviewStore } from '@/store/review-store'
 import { ExportReportView, ExportRunning } from './ExportProgress'
-import { GallerySection, SHOW_GALLERY_OPTIONS, useGalleries, useUploadCheck, type GalleryChoice } from './GallerySection'
 import { XmpMapping } from './XmpMapping'
-
-/** How often the card checks a Pelli sign-in waiting in the browser. */
-const SIGN_IN_POLL_MS = 3000
 
 export const DEFAULT_EXPORT: ExportOptions = {
   // Stars, labels and their language: the photographer's choice, kept in the preferences.
   xmp: { enabled: true, rating: DEFAULT_XMP_MAPPING.rating, label: DEFAULT_XMP_MAPPING.label, keepUserMarks: true },
   copySelected: { enabled: false, destination: null, includeRaw: true, includeJpeg: true, keepStructure: true },
-  moveRejected: { enabled: false, folderName: '_Rejets Pelli' },
+  moveRejected: { enabled: false, folderName: '_Rejected' },
   fileList: false,
 }
 
 /** Last choices of the session, so a second export starts where the first ended. */
-let remembered: { options: ExportOptions; upload: boolean; gallery: Omit<GalleryChoice, 'title'> } | null = null
+let remembered: { options: ExportOptions } | null = null
 
 export function ExportDialog() {
   const open = useAppStore((s) => s.dialog === 'export')
   const close = useAppStore((s) => s.closeDialog)
   const phase = useExportStore((s) => s.phase)
-  const background = useExportStore((s) => s.background)
-  // Opened again (the title bar's pill, the Export button) while photos are
-  // sent, or after they were sent in the background: the dialog shows them.
-  useEffect(() => {
-    if (open && background) useExportStore.getState().show()
-  }, [open, background])
   const dismiss = () => {
     if (phase === 'exporting') return
     close()
-    // Photos on their way to Pelli: the upload goes on, the title bar shows it.
-    if (phase === 'uploading') useExportStore.getState().hide()
-    else useExportStore.getState().reset()
+    useExportStore.getState().reset()
   }
   return (
     <Modal
@@ -66,11 +53,7 @@ export function ExportDialog() {
   )
 }
 
-/**
- * One output: the whole card is the switch, details unfold when it is on.
- * With an `action` (sign in, see the plans), the card is not a switch: the
- * action sits where the check would.
- */
+/** One output: the whole card is the switch, details unfold when it is on. */
 function OutputCard({
   icon: Icon,
   title,
@@ -78,7 +61,6 @@ function OutputCard({
   on = false,
   disabled = false,
   onToggle,
-  action,
   children,
 }: {
   icon: LucideIcon
@@ -86,8 +68,7 @@ function OutputCard({
   body: ReactNode
   on?: boolean
   disabled?: boolean
-  onToggle?: (on: boolean) => void
-  action?: ReactNode
+  onToggle: (on: boolean) => void
   children?: ReactNode
 }) {
   const head = (
@@ -102,14 +83,8 @@ function OutputCard({
     </>
   )
   return (
-    <div className={cn('glass rounded-2xl', onToggle && !action && 'glass-hover', on && 'glass-selected', disabled && 'opacity-50')}>
-      {action !== undefined || !onToggle ? (
-        <div className="flex w-full items-center gap-4 rounded-2xl p-4 text-left">
-          {head}
-          {action}
-        </div>
-      ) : (
-        <button
+    <div className={cn('glass glass-hover rounded-2xl', on && 'glass-selected', disabled && 'opacity-50')}>
+      <button
           type="button"
           role="switch"
           aria-checked={on}
@@ -127,8 +102,7 @@ function OutputCard({
               )}
             </AnimatePresence>
           </span>
-        </button>
-      )}
+      </button>
       <AnimatePresence initial={false}>
         {on && children && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
@@ -140,63 +114,17 @@ function OutputCard({
   )
 }
 
-/** A link inside a card's text (opens the browser, never toggles the card). */
-function TextLink({ onPress, children }: { onPress: () => void; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onPress} className="focus-ring rounded font-semibold text-[#5840f0] hover:underline dark:text-[#a599f5]">
-      {children}
-    </button>
-  )
-}
-
 function ExportContent({ onClose }: { onClose: () => void }) {
   const t = useT()
   const project = useReviewStore((s) => s.project)
   const photos = useReviewStore((s) => s.photos)
-  const auth = useAppStore((s) => s.auth)
-  const online = useAppStore((s) => s.online)
   const phase = useExportStore((s) => s.phase)
   const run = useExportStore((s) => s.run)
-  const signInError = useExportStore((s) => s.signInError)
   const [options, setOptions] = useState<ExportOptions>(remembered?.options ?? DEFAULT_EXPORT)
-  const [uploadOn, setUploadOn] = useState(remembered?.upload ?? false)
-  const [gallery, setGallery] = useState<GalleryChoice>({
-    mode: remembered?.gallery.mode ?? 'new',
-    type: remembered?.gallery.type ?? 'selection',
-    galleryId: remembered?.gallery.galleryId ?? null,
-    which: remembered?.gallery.which ?? 'selected',
-    folderPerScene: remembered?.gallery.folderPerScene ?? true,
-    title: project?.name ?? '',
-  })
-  // The first version sends the Selected photos to a new proofing gallery.
-  const choice: GalleryChoice = SHOW_GALLERY_OPTIONS ? gallery : { ...gallery, mode: 'new', type: 'selection', which: 'selected' }
-  const access = galleryAccess(auth, online)
-  const galleryOn = uploadOn && access === 'ready'
-  const { galleries } = useGalleries(galleryOn && choice.mode === 'existing')
-  const check = useUploadCheck(project?.id ?? null, galleryOn)
-  // Turned on at the bottom of a short window: its options come into view.
-  const galleryRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!galleryOn) return
-    const timer = window.setTimeout(() => galleryRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
-    return () => window.clearTimeout(timer)
-  }, [galleryOn])
 
   useEffect(() => {
-    remembered = { options, upload: uploadOn, gallery }
-  }, [options, uploadOn, gallery])
-
-  // Signing in from the card: checked every 3 s while the browser page is
-  // open; once signed in, the card turns on (nothing is sent before Export).
-  const authStatus = auth.status
-  const previous = useRef(authStatus)
-  useEffect(() => {
-    if (previous.current === 'pending' && authStatus === 'signedIn') setUploadOn(true)
-    previous.current = authStatus
-    if (authStatus !== 'pending') return
-    const timer = window.setInterval(() => void useExportStore.getState().pollSignIn(), SIGN_IN_POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [authStatus])
+    remembered = { options }
+  }, [options])
 
   const counts = useMemo(() => {
     const c = { selected: 0, toReview: 0, rejected: 0, total: 0, raw: 0, selectedBytes: 0 }
@@ -210,7 +138,7 @@ function ExportContent({ onClose }: { onClose: () => void }) {
     return c
   }, [photos])
 
-  if (phase === 'exporting' || phase === 'uploading') return <ExportRunning onHide={onClose} />
+  if (phase === 'exporting') return <ExportRunning />
   if (phase === 'done') {
     return (
       <>
@@ -228,33 +156,15 @@ function ExportContent({ onClose }: { onClose: () => void }) {
   if (!project) return null
 
   const set = <K extends keyof ExportOptions>(key: K, value: ExportOptions[K]) => setOptions((o) => ({ ...o, [key]: value }))
-  const galleryName = choice.mode === 'new' ? choice.title.trim() : (galleries?.find((g) => g.id === choice.galleryId)?.title ?? '')
-  const toSend = choice.which === 'selected' ? counts.selected : counts.selected + counts.toReview
   // XMP sidecars only go next to RAW files: without RAW the output does not apply.
   const xmpOn = options.xmp.enabled && counts.raw > 0
   const localOn = xmpOn || options.copySelected.enabled || options.moveRejected.enabled
-  const problem = !localOn && !galleryOn
-    ? t('export.nothing')
-    : options.copySelected.enabled && !options.copySelected.destination
-      ? t('export.needDestination')
-      : galleryOn && !galleryName
-        ? t('export.needGallery')
-        : galleryOn && toSend === 0
-          ? t('export.nothingToSend')
-          : null
+  const problem = !localOn ? t('export.nothing') : options.copySelected.enabled && !options.copySelected.destination ? t('export.needDestination') : null
 
   const confirm = () => {
-    const request: UploadRequest | null = galleryOn
-      ? {
-          galleryId: choice.mode === 'existing' ? choice.galleryId : null,
-          newGallery: choice.mode === 'new' ? { title: choice.title.trim(), type: choice.type } : null,
-          which: choice.which,
-          folderPerScene: choice.folderPerScene,
-        }
-      : null
     const mapping = xmpExportMapping(usePrefsStore.getState().xmpMapping, useI18nStore.getState().language)
     const revealPath = options.copySelected.enabled && options.copySelected.destination ? options.copySelected.destination : project.rootPath
-    void run(project.id, { ...options, fileList: false, xmp: { ...options.xmp, ...mapping, enabled: xmpOn } }, request, {
+    void run(project.id, { ...options, fileList: false, xmp: { ...options.xmp, ...mapping, enabled: xmpOn } }, {
       revealPath,
       rejectsFolder: options.moveRejected.folderName,
       xmp: xmpOn,
@@ -265,65 +175,6 @@ function ExportContent({ onClose }: { onClose: () => void }) {
     const path = await api().pickFolder()
     if (path) set('copySelected', { ...options.copySelected, enabled: true, destination: path })
   }
-
-  const galleryTitle = t('export.cards.gallery', { count: toSend })
-  const signInProblem = signInError === 'offline' ? t('export.gallery.signInOffline') : signInError ? t('export.gallery.signInFailed') : null
-  const galleryCard =
-    access === 'ready' ? (
-      <OutputCard icon={UploadCloud} title={galleryTitle} body={t('export.gallery.body')} on={galleryOn} onToggle={setUploadOn}>
-        <GallerySection
-          value={gallery}
-          onChange={setGallery}
-          counts={{ selected: counts.selected, selectedAndToReview: counts.selected + counts.toReview }}
-          galleries={galleries}
-          check={check}
-          accountName={auth.status === 'signedIn' ? auth.account.name || auth.account.email : null}
-        />
-      </OutputCard>
-    ) : access === 'offline' ? (
-      <OutputCard icon={UploadCloud} title={galleryTitle} body={t('export.gallery.offline')} disabled />
-    ) : access === 'paywall' ? (
-      <OutputCard
-        icon={UploadCloud}
-        title={galleryTitle}
-        body={t('export.uploadErrors.subscription_required')}
-      />
-    ) : access === 'pending' ? (
-      <OutputCard
-        icon={UploadCloud}
-        title={galleryTitle}
-        body={
-          <>
-            {t('export.gallery.pending')}{' '}
-            <TextLink onPress={() => auth.status === 'pending' && void api().openExternal(auth.authUrl)}>{t('export.gallery.reopen')}</TextLink>
-            {' · '}
-            <TextLink onPress={() => void useExportStore.getState().cancelSignIn()}>{t('common.cancel')}</TextLink>
-          </>
-        }
-        action={
-          <span className="flex shrink-0 items-center gap-2 text-xs text-default-500" role="status">
-            <Spinner size="sm" color="current" className="text-[#a599f5]" classNames={{ wrapper: 'size-4' }} />
-            {t('export.gallery.waiting')}
-          </span>
-        }
-      />
-    ) : (
-      <OutputCard
-        icon={UploadCloud}
-        title={galleryTitle}
-        body={
-          <>
-            {t('export.gallery.signedOut')}
-            {signInProblem && <span className="mt-1 block text-warning">{signInProblem}</span>}
-          </>
-        }
-        action={
-          <Button size="sm" radius="full" className="btn-brand h-9 shrink-0 px-4 text-[13px] font-semibold" onPress={() => void useExportStore.getState().signIn()}>
-            {t('export.gallery.signIn')}
-          </Button>
-        }
-      />
-    )
 
   return (
     <>
@@ -375,8 +226,6 @@ function ExportContent({ onClose }: { onClose: () => void }) {
         </OutputCard>
 
         <OutputCard icon={FolderInput} title={t('export.cards.move', { count: counts.rejected })} body={t('export.cards.moveBody')} on={options.moveRejected.enabled} onToggle={(enabled) => set('moveRejected', { ...options.moveRejected, enabled })} />
-
-        <div ref={galleryRef}>{galleryCard}</div>
       </ModalBody>
 
       <ModalFooter className="items-center px-7 pb-6 pt-2 [@media(max-height:760px)]:pb-4">
@@ -385,7 +234,7 @@ function ExportContent({ onClose }: { onClose: () => void }) {
           {t('common.cancel')}
         </Button>
         <Button radius="full" className="btn-brand h-11 px-7 font-semibold" isDisabled={problem !== null} onPress={confirm}>
-          {galleryOn ? (localOn ? t('export.confirmSend') : t('export.confirmSendOnly')) : t('export.confirm')}
+          {t('export.confirm')}
         </Button>
       </ModalFooter>
     </>

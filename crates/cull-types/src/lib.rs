@@ -1,4 +1,4 @@
-//! Shared data types of Pelli Instant.
+//! Shared data types of DupImg Remover.
 //!
 //! Every crate of the workspace (decode, analysis, ml, engine, desktop shell)
 //! speaks these types. They are serialised in camelCase so the desktop UI

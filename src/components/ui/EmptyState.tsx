@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { IconBox } from './IconBox'
 
-/** Empty / error state (Pelli design system "Empty State"). */
+/** Empty / error state (design system "Empty State"). */
 export function EmptyState({
   icon,
   title,

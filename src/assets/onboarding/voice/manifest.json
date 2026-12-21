@@ -14,11 +14,6 @@
     "voice": "Carla Blum",
     "bytes": 62736
   },
-  "de/precision": {
-    "hash": "cb8340f1dce12e17",
-    "voice": "Carla Blum",
-    "bytes": 79873
-  },
   "de/ready": {
     "hash": "11399ea775ea7467",
     "voice": "Carla Blum",
@@ -43,11 +38,6 @@
     "hash": "79e4314749ec0ba8",
     "voice": "Hope",
     "bytes": 55004
-  },
-  "en/precision": {
-    "hash": "7e165fd4e2326592",
-    "voice": "Hope",
-    "bytes": 79246
   },
   "en/ready": {
     "hash": "7f35e0dd4899dd07",
@@ -74,11 +64,6 @@
     "voice": "Cristina",
     "bytes": 53123
   },
-  "es/precision": {
-    "hash": "774f8b2de2460672",
-    "voice": "Cristina",
-    "bytes": 72976
-  },
   "es/ready": {
     "hash": "8b8ce899df5939f9",
     "voice": "Cristina",
@@ -103,11 +88,6 @@
     "hash": "8b920f38fc2c45cb",
     "voice": "Victoria",
     "bytes": 47272
-  },
-  "fr/precision": {
-    "hash": "c35566f78559e423",
-    "voice": "Victoria",
-    "bytes": 72140
   },
   "fr/ready": {
     "hash": "aff8fe492a3aad1e",
@@ -134,11 +114,6 @@
     "voice": "Tiziana",
     "bytes": 46645
   },
-  "it/precision": {
-    "hash": "2e99f73846d3bd95",
-    "voice": "Tiziana",
-    "bytes": 73603
-  },
   "it/ready": {
     "hash": "cc756f7fc28f781d",
     "voice": "Tiziana",
@@ -163,11 +138,6 @@
     "hash": "f4cb03a49ffd20fc",
     "voice": "Ciska",
     "bytes": 56467
-  },
-  "nl/precision": {
-    "hash": "cd08ef39b04f3a46",
-    "voice": "Ciska",
-    "bytes": 75066
   },
   "nl/ready": {
     "hash": "eea9ec7afaeec629",
@@ -194,11 +164,6 @@
     "voice": "Asia",
     "bytes": 58348
   },
-  "pl/precision": {
-    "hash": "ce8c4f5b0aec3a7c",
-    "voice": "Asia",
-    "bytes": 79455
-  },
   "pl/ready": {
     "hash": "a4eca6b556a5f1e2",
     "voice": "Asia",
@@ -224,11 +189,6 @@
     "voice": "Carla",
     "bytes": 63363
   },
-  "pt/precision": {
-    "hash": "af1c378752a59f4a",
-    "voice": "Carla",
-    "bytes": 82380
-  },
   "pt/ready": {
     "hash": "7d8686ccc9a63d27",
     "voice": "Carla",
@@ -253,11 +213,6 @@
     "hash": "04e822a9f8c87229",
     "voice": "Evelina",
     "bytes": 57094
-  },
-  "sv/precision": {
-    "hash": "eb03de560150ee29",
-    "voice": "Evelina",
-    "bytes": 75693
   },
   "sv/ready": {
     "hash": "193e1026dd1da6e8",

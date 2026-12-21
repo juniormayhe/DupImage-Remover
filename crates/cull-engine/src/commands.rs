@@ -7,7 +7,7 @@ use crate::view::{ExportOptions, MarkPatch};
 use crate::{Engine, EngineError, Result};
 use cull_types::CullSettings;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -19,13 +19,11 @@ pub trait Host: Send + Sync {
     fn open_external(&self, url: &str) -> Result<()>;
     /// Opens a file in its default app (Preview for a photo, unless the user chose another).
     fn open_path(&self, _path: &Path) -> Result<()> {
-        Err(EngineError::Remote { code: "unsupported".into(), message: "opening files is not supported here".into() })
+        Err(EngineError::Failed { code: "unsupported".into(), message: "opening files is not supported here".into() })
     }
-    /// Human name of this computer ("MacBook Pro de Léa").
-    fn device_name(&self) -> String;
     /// `macos`, `windows`, `linux`, `web`.
     fn platform(&self) -> &'static str {
-        crate::pelli::platform()
+        crate::system::platform()
     }
     fn app_version(&self) -> String {
         env!("CARGO_PKG_VERSION").to_string()
@@ -65,7 +63,7 @@ struct AppInfo {
 fn arg<T: DeserializeOwned>(args: &Value, name: &str) -> Result<T> {
     let v = args.get(name).cloned().unwrap_or(Value::Null);
     serde_json::from_value(v)
-        .map_err(|e| EngineError::Remote { code: "invalidArgument".into(), message: format!("{name}: {e}") })
+        .map_err(|e| EngineError::Failed { code: "invalidArgument".into(), message: format!("{name}: {e}") })
 }
 
 fn ok<T: Serialize>(v: T) -> Result<Value> {
@@ -77,32 +75,8 @@ fn check_external(url: &str) -> Result<()> {
     if url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:") {
         Ok(())
     } else {
-        Err(EngineError::Remote { code: "invalidArgument".into(), message: "url scheme".into() })
+        Err(EngineError::Failed { code: "invalidArgument".into(), message: "url scheme".into() })
     }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UploadRequest {
-    pub gallery_id: Option<String>,
-    pub new_gallery: Option<NewGallery>,
-    pub which: UploadWhich,
-    pub folder_per_scene: bool,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewGallery {
-    pub title: String,
-    #[serde(rename = "type")]
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub enum UploadWhich {
-    Selected,
-    SelectedAndToReview,
 }
 
 /// Run one command. Blocking: hosts call it from a worker thread.
@@ -138,40 +112,6 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             engine.clear_cache()?;
             ok(engine.get_settings())
         }
-
-        "model_pack" => ok(engine.model_pack()),
-        "download_model_pack" => {
-            engine.download_model_pack()?;
-            Ok(Value::Null)
-        }
-        "cancel_model_pack" => ok(engine.cancel_model_pack()),
-        "remove_model_pack" => ok(engine.remove_model_pack()?),
-
-        "auth_status" => ok(engine.auth_status()),
-        "auth_start" => {
-            let state = engine.auth_start(&host.device_name())?;
-            if let crate::account::AuthState::Pending { auth_url, .. } = &state {
-                host.open_external(auth_url)?;
-            }
-            ok(state)
-        }
-        "auth_poll" => ok(engine.auth_poll()?),
-        "auth_logout" => ok(engine.auth_logout()?),
-        "refresh_account" => ok(engine.refresh_account()?),
-
-        "plus_status" => ok(engine.plus_status()),
-        "plus_offer" => ok(engine.plus_offer(&arg::<Option<String>>(args, "lang")?.unwrap_or_default())?),
-        "plus_checkout" => {
-            let url = engine.plus_checkout(&arg::<Option<String>>(args, "lang")?.unwrap_or_default())?;
-            check_external(&url)?;
-            host.open_external(&url)?;
-            ok(json!({ "url": url }))
-        }
-        "plus_poll" => ok(engine.plus_poll()?),
-        "plus_cancel_checkout" => ok(engine.plus_cancel_checkout()?),
-        "plus_activate" => ok(engine.plus_activate(&arg::<String>(args, "key")?)?),
-        "plus_release" => ok(engine.plus_release()?),
-        "telemetry_preview" => ok(engine.telemetry_preview()),
 
         "pick_folder" => ok(host.pick_folder().map(|p| p.to_string_lossy().into_owned())),
         "list_projects" => {
@@ -261,21 +201,6 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             }
             ok(engine.export_project(&arg::<String>(args, "projectId")?, &options)?)
         }
-        "list_galleries" => ok(engine.list_galleries()?),
-        "upload_check" => {
-            let which = arg::<Option<UploadWhich>>(args, "which")?.unwrap_or(UploadWhich::Selected);
-            ok(engine.upload_check(&arg::<String>(args, "projectId")?, which)?)
-        }
-        "upload_to_pelli" => {
-            let request: UploadRequest = arg(args, "request")?;
-            engine.start_upload(&arg::<String>(args, "projectId")?, request)?;
-            Ok(Value::Null)
-        }
-        "cancel_upload" => {
-            engine.cancel_upload(&arg::<String>(args, "projectId")?);
-            Ok(Value::Null)
-        }
-
         "open_photo" => {
             let path = engine.photo_path(&arg::<String>(args, "projectId")?, &arg::<String>(args, "photoId")?)?;
             host.open_path(&path)?;
@@ -296,7 +221,7 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             host.open_external(&url)?;
             Ok(Value::Null)
         }
-        other => Err(EngineError::Remote { code: "unknownCommand".into(), message: other.to_string() }),
+        other => Err(EngineError::Failed { code: "unknownCommand".into(), message: other.to_string() }),
     }
 }
 

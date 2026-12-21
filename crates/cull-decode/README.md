@@ -1,7 +1,7 @@
 # cull-decode
 
 Folder scanning, EXIF, RAW embedded previews and fast reduced-size JPEG
-decoding for Pelli Instant. RAWs are never demosaiced: the camera's own JPEG
+decoding for DupImg Remover. RAWs are never demosaiced: the camera's own JPEG
 rendering embedded in the file is located from the container structure, read
 with a single ranged read and decoded directly at 1/2, 1/4 or 1/8 size.
 

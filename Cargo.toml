@@ -15,8 +15,8 @@ version = "1.1.3"
 edition = "2021"
 license = "MIT"
 authors = ["Synapsr"]
-repository = "https://github.com/Synapsr/Pelli-Instant"
-homepage = "https://pelli.io"
+repository = "https://github.com/juniormayhe/DupImage-Remover"
+homepage = "https://github.com/juniormayhe/DupImage-Remover"
 rust-version = "1.92"
 publish = false
 

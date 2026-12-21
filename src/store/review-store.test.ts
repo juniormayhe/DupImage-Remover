@@ -11,7 +11,7 @@ import { useWorkspaceStore } from './workspace-store'
 
 const PROJECT = 'prj-lea-thomas'
 
-async function setup(override: Partial<CullApi> = {}, params = 'mockPlus=active') {
+async function setup(override: Partial<CullApi> = {}, params = '') {
   const mock = createMockApi({ thumbnails: false, storage: null, latency: 0, params: new URLSearchParams(params) })
   setApi({ ...mock, ...override })
   const data = await mock.getProject(PROJECT)

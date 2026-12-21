@@ -120,7 +120,7 @@ static ENVIRONMENT: OnceLock<std::result::Result<Environment, String>> = OnceLoc
 /// environment per process, so it is created once and never dropped.
 fn environment() -> Result<&'static Environment> {
     ENVIRONMENT
-        .get_or_init(|| ort::init().with_name("pelli-cull").with_telemetry(false).build().map_err(|e| e.to_string()))
+        .get_or_init(|| ort::init().with_name("dupimg-cull").with_telemetry(false).build().map_err(|e| e.to_string()))
         .as_ref()
         .map_err(|e| MlError::Runtime(format!("cannot initialise ONNX Runtime: {e}")))
 }

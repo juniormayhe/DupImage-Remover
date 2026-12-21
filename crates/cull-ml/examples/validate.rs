@@ -7,7 +7,7 @@
 //! cargo run --release -p cull-ml --example validate -- bench   THREADS ROUNDS IMG...
 //! cargo run --release -p cull-ml --example validate -- json    IMG...
 //! ```
-//! Models are read from `PELLI_CULL_MODELS` or `models`.
+//! Models are read from `DUPIMG_MODELS` or `models`.
 
 use cull_ml::{Acceleration, ModelSet, RuntimeOptions};
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 fn models_dir() -> PathBuf {
-    std::env::var_os("PELLI_CULL_MODELS")
+    std::env::var_os("DUPIMG_MODELS")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"))
 }

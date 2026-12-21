@@ -3,8 +3,8 @@
 //! Tests that need the downloaded models (`node scripts/fetch-models.mjs`)
 //! skip with a message when they are absent; tests on real photos also need
 //! `samples/faces/` (gitignored, see README) and skip
-//! otherwise. Override the folders with `PELLI_CULL_MODELS` and
-//! `PELLI_CULL_SAMPLES`.
+//! otherwise. Override the folders with `DUPIMG_MODELS` and
+//! `DUPIMG_SAMPLES`.
 
 use cull_ml::{Acceleration, MlError, ModelSet, RuntimeOptions};
 use image::{Rgb, RgbImage};
@@ -12,13 +12,13 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 fn models_dir() -> PathBuf {
-    std::env::var_os("PELLI_CULL_MODELS")
+    std::env::var_os("DUPIMG_MODELS")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"))
 }
 
 fn samples_dir() -> PathBuf {
-    std::env::var_os("PELLI_CULL_SAMPLES")
+    std::env::var_os("DUPIMG_SAMPLES")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/faces"))
 }
@@ -337,17 +337,17 @@ fn text_search_ranks_matching_photo_first() {
 }
 
 // ---------------------------------------------------------------------------
-// Maximum pack (`models/maximum/`, or `PELLI_CULL_MAXIMUM`): skipped when
-// absent, unless `PELLI_CULL_REQUIRE_MAXIMUM=1` (CI). The photos come from
+// Maximum pack (`models/maximum/`, or `DUPIMG_MAXIMUM`): skipped when
+// absent, unless `DUPIMG_REQUIRE_MAXIMUM=1` (CI). The photos come from
 // `samples/photos` (scripts/fetch-calibration-photos.sh).
 // ---------------------------------------------------------------------------
 
 fn maximum_dir() -> PathBuf {
-    std::env::var_os("PELLI_CULL_MAXIMUM").map(PathBuf::from).unwrap_or_else(|| models_dir().join("maximum"))
+    std::env::var_os("DUPIMG_MAXIMUM").map(PathBuf::from).unwrap_or_else(|| models_dir().join("maximum"))
 }
 
 fn maximum_required() -> bool {
-    std::env::var("PELLI_CULL_REQUIRE_MAXIMUM").is_ok_and(|v| v == "1")
+    std::env::var("DUPIMG_REQUIRE_MAXIMUM").is_ok_and(|v| v == "1")
 }
 
 /// The pack this processor downloads, loaded once on the CPU.
@@ -387,11 +387,11 @@ fn maximum_pack_passes_its_check() {
 
 /// The check still catches a model that computes garbage here: the int8
 /// DINOv2 of 1.1.0, on x64 (`dinov2-base-int8.onnx` in the pack folder, or
-/// `PELLI_CULL_DINO_INT8`).
+/// `DUPIMG_DINO_INT8`).
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn maximum_check_rejects_the_int8_dinov2_on_x64() {
-    let file = std::env::var_os("PELLI_CULL_DINO_INT8")
+    let file = std::env::var_os("DUPIMG_DINO_INT8")
         .map(PathBuf::from)
         .unwrap_or_else(|| maximum_dir().join("dinov2-base-int8.onnx"));
     if !file.is_file() {

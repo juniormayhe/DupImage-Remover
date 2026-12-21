@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, type CullEvents, type PlusStatus, type UpdateStatus } from '@/lib/contract'
+import { DEFAULT_SETTINGS, type CullEvents, type UpdateStatus } from '@/lib/contract'
 import { MOCK_UPDATE_NOTES, MOCK_UPDATE_VERSION, NEW_FOLDER } from './fixtures'
 import { createMockApi } from './index'
 import { concepts } from './search'
@@ -29,9 +29,8 @@ function waitFor<E extends keyof CullEvents>(api: ReturnType<typeof engine>, eve
 }
 
 describe('mock engine', () => {
-  it('lists recent projects with counts and a signed-out first launch', async () => {
+  it('lists recent projects with counts', async () => {
     const api = engine()
-    expect((await api.authStatus()).status).toBe('signedOut')
     const projects = await api.listProjects()
     expect(projects.length).toBeGreaterThanOrEqual(4)
     const analysed = projects.find((p) => p.analyzedAt !== null)
@@ -42,83 +41,19 @@ describe('mock engine', () => {
     expect(rejected).toBeGreaterThan(selected)
   })
 
-  it('signs in through the browser consent, and a Pro account brings Plus', async () => {
-    const api = engine('mockPlan=pro')
-    const changes: string[] = []
-    const plus: boolean[] = []
-    api.on('auth-changed', (s) => changes.push(s.status))
-    api.on('plus', (s) => plus.push(s.active))
-    expect((await api.authStart()).status).toBe('pending')
-    expect((await api.authPoll()).status).toBe('pending')
-    const signed = await api.authPoll()
-    expect(signed.status).toBe('signedIn')
-    if (signed.status === 'signedIn') expect(signed.account.plus).toBe(true)
-    expect(changes).toEqual(['pending', 'signedIn'])
-    expect(await api.plusStatus()).toMatchObject({ active: true, source: 'account', key: null })
-    expect((await api.authLogout()).status).toBe('signedOut')
-    expect(plus).toEqual([true, false])
-  })
-
-  it('sorts without account nor quota, whatever the size of the shoot', async () => {
+  it('sorts without quota, whatever the size of the shoot', async () => {
     const api = engine('mockCount=240')
-    expect((await api.authStatus()).status).toBe('signedOut')
     const project = await api.openFolder(NEW_FOLDER.rootPath, true)
     const done = waitFor(api, 'analysis-done')
     await api.startAnalysis(project.id, DEFAULT_SETTINGS)
     expect((await done).analyzed).toBe(project.photoCount)
   })
 
-  it('buys Plus: the checkout waits for its payment, then the licence arrives', async () => {
-    const api = engine('mockPlus=none&mockPolls=2&mockNoPopups=1')
-    const events: PlusStatus[] = []
-    api.on('plus', (s) => events.push(s))
-    expect(await api.plusStatus()).toEqual({ active: false, source: null, key: null, pending: false })
-    expect(await api.plusOffer('fr')).toMatchObject({ amount: 2500, currency: 'eur' })
-    expect((await api.plusCheckout('fr')).url).toMatch(/^https:\/\//)
-    expect((await api.plusPoll()).pending).toBe(true)
-    const paid = await api.plusPoll()
-    expect(paid).toMatchObject({ active: true, source: 'license', key: 'K7QM-4ZTP-9XRA-7K2Q', pending: false })
-    expect(events.map((e) => [e.active, e.pending])).toEqual([
-      [false, true],
-      [true, false],
-    ])
-    expect(await api.plusRelease()).toMatchObject({ active: false, key: null })
-  })
-
-  it('ends an abandoned checkout without Plus, and can cancel one', async () => {
-    const expired = engine('mockPlus=pending&mockCheckout=expired&mockPolls=1')
-    expect(await expired.plusPoll()).toMatchObject({ active: false, pending: false })
-    const api = engine('mockPlus=pending&mockCheckout=never')
-    expect((await api.plusPoll()).pending).toBe(true)
-    expect(await api.plusCancelCheckout()).toMatchObject({ active: false, pending: false })
-  })
-
-  it('activates a licence key, with an error code per refusal', async () => {
-    const api = engine('mockPlus=none')
-    await expect(api.plusActivate('0AAA-BBBB-CCCC-DDDD')).rejects.toMatchObject({ code: 'invalidKey' })
-    await expect(api.plusActivate('not a key')).rejects.toMatchObject({ code: 'invalidKey' })
-    await expect(api.plusActivate('1AAA-BBBB-CCCC-DDDD')).rejects.toMatchObject({ code: 'otherDevice' })
-    await expect(api.plusActivate('2AAA-BBBB-CCCC-DDDD')).rejects.toMatchObject({ code: 'revoked' })
-    expect(await api.plusActivate('k7qm 4ztp 9xra 7k2q')).toMatchObject({ active: true, key: 'K7QM-4ZTP-9XRA-7K2Q' })
-    const offline = engine('mockPlus=none&mockOffline=1')
-    await expect(offline.plusActivate('K7QM-4ZTP-9XRA-7K2Q')).rejects.toMatchObject({ code: 'offline' })
-    expect(await offline.plusOffer('en')).toBeNull()
-    await expect(offline.plusRelease()).rejects.toMatchObject({ code: 'offline' })
-  })
-
-  it('keeps AI search and the Maximum pack for Plus', async () => {
-    const api = engine('mockPlus=none')
-    await expect(api.search('prj-lea-thomas', 'mariée')).rejects.toMatchObject({ code: 'plusRequired' })
-    await expect(api.downloadModelPack()).rejects.toMatchObject({ code: 'plusRequired' })
-  })
-
-  it('gives the totals of the statistics to everyone, their details with Plus', async () => {
-    const free = await engine('mockPlus=none&mockProjects=4').statsOverview()
-    const api = engine('mockPlus=active&mockProjects=4')
+  it('gives every statistic, totals and details, to everyone', async () => {
+    const api = engine('mockProjects=4')
     const projects = await api.listProjects()
     const analysed = projects.filter((p) => p.analyzedAt !== null)
     const stats = await api.statsOverview()
-    expect(free).toEqual({ ...stats, detail: null })
     expect(stats.shoots).toBe(analysed.length)
     expect(stats.photos).toBe(analysed.reduce((n, p) => n + p.photoCount, 0))
     const detail = stats.detail!
@@ -135,7 +70,7 @@ describe('mock engine', () => {
   })
 
   it('counts the photographer turning the AI around, both ways', async () => {
-    const api = engine('mockPlus=active&mockProjects=1')
+    const api = engine('mockProjects=1')
     const before = (await api.statsOverview()).detail!
     const photos = (await api.getProject('prj-lea-thomas')).photos
     const aiRejected = photos.find((p) => p.assessment?.verdict === 'reject' && p.mark.flag === 'none')!
@@ -151,19 +86,10 @@ describe('mock engine', () => {
     expect(await api.statsOverview()).toEqual({ photos: 0, shoots: 0, since: null, detail: expect.objectContaining({ speed: [], shoots: [] }) })
   })
 
-  it('remembers the welcome and the telemetry choice', async () => {
+  it('remembers the welcome', async () => {
     const api = engine('mockOnboarded=0')
-    const settings = await api.getSettings()
-    expect(settings).toMatchObject({ onboarded: false, telemetry: false })
-    expect((await api.telemetryPreview()).installId).toBeNull()
-    await api.setSettings({ telemetry: true })
-    const preview = await api.telemetryPreview()
-    expect(preview.installId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(preview.events).toEqual(expect.arrayContaining(['analysis_completed', 'telemetry_disabled']))
-    expect(await api.setSettings({ onboarded: true, telemetry: false })).toMatchObject({ onboarded: true, telemetry: false })
-    expect((await api.telemetryPreview()).installId).toBeNull()
-    await api.setSettings({ telemetry: true })
-    expect((await api.telemetryPreview()).installId).not.toBe(preview.installId)
+    expect(await api.getSettings()).toMatchObject({ onboarded: false })
+    expect(await api.setSettings({ onboarded: true })).toMatchObject({ onboarded: true })
   })
 
   it('opens a new folder as a pending project, then streams the analysis', async () => {
@@ -262,50 +188,16 @@ describe('mock engine', () => {
     expect(await api.setSettings({ background: false })).toMatchObject({ background: false })
   })
 
-  it('downloads the Maximum pack, pauses, resumes and removes it', async () => {
-    const api = engine('mockPlus=active')
-    const states: string[] = []
-    api.on('model-pack', (pack) => states.push(pack.state.status))
-    expect((await api.modelPack()).state.status).toBe('absent')
-    expect((await api.appInfo()).capabilities.maximum).toBe(false)
-    await api.downloadModelPack()
-    await until(() => states.includes('downloading'))
-    const paused = await api.cancelModelPack()
-    expect(paused.state).toMatchObject({ status: 'failed', code: 'cancelled' })
-    await api.downloadModelPack()
-    await until(() => states.at(-1) === 'ready', 20_000)
-    expect((await api.appInfo()).capabilities.maximum).toBe(true)
-    expect((await api.removeModelPack()).state.status).toBe('absent')
-  }, 30_000)
-
-  it('analyses in maximum precision only with Plus, once the pack is ready', async () => {
-    const api = engine('mockPlus=active')
-    await api.setSettings({ precision: 'maximum' })
+  it('always analyses in standard precision', async () => {
+    const api = engine()
     const [project] = await api.listProjects()
     const done = waitFor(api, 'analysis-done')
     await api.startAnalysis(project.id, project.settings)
     expect((await done).precision).toBe('standard')
+  })
 
-    // Pack ready but no Plus: still Standard.
-    const free = engine('mockPack=ready&mockPlus=none')
-    await free.setSettings({ precision: 'maximum' })
-    const freeDone = waitFor(free, 'analysis-done', 25_000)
-    await free.startAnalysis(project.id, project.settings)
-    expect((await freeDone).precision).toBe('standard')
-
-    // Pack ready: the models load (a stage of their own) before the first photo.
-    const ready = engine('mockPack=ready&mockPlus=active')
-    await ready.setSettings({ precision: 'maximum' })
-    const stages: string[] = []
-    ready.on('analysis-progress', (p) => stages.at(-1) !== p.stage && stages.push(p.stage))
-    const maxDone = waitFor(ready, 'analysis-done', 25_000)
-    await ready.startAnalysis(project.id, project.settings)
-    expect((await maxDone).precision).toBe('maximum')
-    expect(stages.slice(0, 3)).toEqual(['scanning', 'loading', 'analyzing'])
-  }, 30_000)
-
-  it('searches in natural language, in several languages', async () => {
-    const api = engine('mockPlus=active')
+  it('searches in natural language, in several languages, for everyone', async () => {
+    const api = engine()
     expect(concepts('Mariée et bouquet')).toEqual(['mariee', 'bouquet'])
     expect(concepts('bride')).toEqual(['mariee'])
     expect(concepts('coucher de soleil')).toEqual(['coucher de soleil'])
@@ -323,28 +215,20 @@ describe('mock engine', () => {
     await expect(api.openFolder('/Volumes/Dossier verrouillé', true)).rejects.toMatchObject({ code: 'permissionDenied' })
   })
 
-  it('exports and uploads with progress events', async () => {
-    const api = engine('mockAuth=signedIn')
+  it('exports to disk', async () => {
+    const api = engine()
     const data = await api.getProject('prj-lea-thomas')
     const selected = data.photos.filter((p) => p.decision === 'selected').length
     const report = await api.exportProject('prj-lea-thomas', {
       xmp: { enabled: true, rating: { selected: 3, toReview: 2, rejected: -1 }, label: { selected: 'green', toReview: 'yellow', rejected: 'red' }, labelLanguage: 'fr', keepUserMarks: true },
       copySelected: { enabled: true, destination: '/tmp/out', includeRaw: true, includeJpeg: false, keepStructure: true },
-      moveRejected: { enabled: true, folderName: '_Rejets Pelli' },
+      moveRejected: { enabled: true, folderName: '_Rejected' },
       fileList: true,
     })
     expect(report.copied).toBe(selected)
     expect(report.moved).toBe(data.photos.filter((p) => p.decision === 'rejected').length)
-    expect(report.fileListPath).toContain('Pelli Instant')
+    expect(report.fileListPath).toContain('DupImg-selection.txt')
 
-    const progress: number[] = []
-    api.on('upload-progress', (p) => progress.push(p.done))
-    const done = waitFor(api, 'upload-done')
-    await api.uploadToPelli('prj-lea-thomas', { galleryId: null, newGallery: { title: 'Mariage Léa & Thomas', type: 'selection' }, which: 'selected', folderPerScene: true })
-    const result = await done
-    expect(result.uploaded).toBe(selected)
-    expect(result.galleryUrl).toContain('mariage-lea-thomas')
-    expect(progress[progress.length - 1]).toBe(selected)
   })
 
   it('installs a published update once the analysis under way is done', async () => {

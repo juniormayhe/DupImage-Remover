@@ -1,6 +1,6 @@
 [package]
 name = "cull-types"
-description = "Shared data types of Pelli Instant"
+description = "Shared data types of DupImg Remover"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

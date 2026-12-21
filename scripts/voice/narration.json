@@ -76,7 +76,6 @@
       "eye": "Every photo is looked at the way you would. Blurry, eyes closed, too dark: set aside. And in every burst, the best frame comes first.",
       "keys": "You always have the final say. Up arrow to keep, down arrow to reject. Go ahead, try it.",
       "export": "Your selection goes straight into Lightroom, stars and colours included. And your originals are never touched.",
-      "precision": "Everything happens on your computer. Standard is fast, and already very precise. For the finest choices, switch to maximum precision.",
       "ready": "You're all set. Drop in your first shoot."
     },
     "fr": {
@@ -84,7 +83,6 @@
       "eye": "Chaque photo est regardée comme vous le feriez. Floue, yeux fermés, trop sombre : elle est mise de côté. Et dans chaque rafale, la meilleure passe devant.",
       "keys": "Le dernier mot vous revient. Flèche du haut pour garder, flèche du bas pour rejeter. À vous.",
       "export": "Votre tri arrive directement dans Lightroom, avec ses étoiles et ses couleurs. Et vos originaux ne sont jamais modifiés.",
-      "precision": "Tout se passe sur votre ordinateur. La précision standard est rapide, et déjà très fine. Pour les choix les plus fins, passez en précision maximale.",
       "ready": "Tout est prêt. Déposez votre première séance."
     },
     "es": {
@@ -92,7 +90,6 @@
       "eye": "Cada foto se revisa como lo harías tú. Desenfocada, con los ojos cerrados, demasiado oscura: se aparta. Y en cada ráfaga, la mejor pasa delante.",
       "keys": "La última palabra es tuya. Flecha arriba para conservar, flecha abajo para descartar. Pruébalo.",
       "export": "Tu selección llega directamente a Lightroom, con sus estrellas y sus colores. Y tus originales nunca se modifican.",
-      "precision": "Todo ocurre en tu ordenador. La precisión estándar es rápida, y ya muy fina. Para las elecciones más finas, pasa a la precisión máxima.",
       "ready": "Todo listo. Suelta tu primera sesión."
     },
     "de": {
@@ -100,7 +97,6 @@
       "eye": "Jedes Foto wird angesehen, wie Sie es tun würden. Unscharf, Augen zu, zu dunkel: aussortiert. Und in jeder Serie steht das beste Bild vorne.",
       "keys": "Das letzte Wort haben Sie. Pfeil nach oben zum Behalten, Pfeil nach unten zum Aussortieren. Probieren Sie es aus.",
       "export": "Ihre Auswahl landet direkt in Lightroom, mit Sternen und Farben. Und Ihre Originale bleiben unangetastet.",
-      "precision": "Alles geschieht auf Ihrem Computer. Die Standard-Präzision ist schnell und schon sehr genau. Für die feinsten Entscheidungen wechseln Sie zur maximalen Präzision.",
       "ready": "Alles bereit. Ziehen Sie Ihr erstes Shooting hinein."
     },
     "it": {
@@ -108,7 +104,6 @@
       "eye": "Ogni foto viene guardata come faresti tu. Sfocata, occhi chiusi, troppo scura: messa da parte. E in ogni raffica, la migliore passa davanti.",
       "keys": "L’ultima parola è tua. Freccia su per tenere, freccia giù per scartare. Prova tu.",
       "export": "La tua selezione arriva direttamente in Lightroom, con stelle e colori. E i tuoi originali non vengono mai modificati.",
-      "precision": "Tutto avviene sul tuo computer. La precisione standard è veloce, e già molto fine. Per le scelte più fini, passa alla precisione massima.",
       "ready": "È tutto pronto. Trascina il tuo primo servizio."
     },
     "pt": {
@@ -116,7 +111,6 @@
       "eye": "Cada foto é analisada como você faria. Desfocada, olhos fechados, escura demais: fica de lado. E em cada rajada, a melhor vem na frente.",
       "keys": "A última palavra é sua. Seta para cima para manter, seta para baixo para rejeitar. Experimente.",
       "export": "Sua seleção vai direto para o Lightroom, com estrelas e cores. E os seus originais nunca são alterados.",
-      "precision": "Tudo acontece no seu computador. A precisão padrão é rápida, e já muito fina. Para as escolhas mais finas, mude para a precisão máxima.",
       "ready": "Tudo pronto. Solte o seu primeiro ensaio."
     },
     "nl": {
@@ -124,7 +118,6 @@
       "eye": "Elke foto wordt bekeken zoals jij dat zou doen. Onscherp, ogen dicht, te donker: aan de kant. En in elke serie komt de beste vooraan.",
       "keys": "Jij hebt het laatste woord. Pijltje omhoog om te bewaren, pijltje omlaag om af te wijzen. Probeer het maar.",
       "export": "Je selectie komt rechtstreeks in Lightroom, met sterren en kleuren. En je originelen blijven altijd onaangeroerd.",
-      "precision": "Alles gebeurt op je eigen computer. Standaard is snel, en al heel nauwkeurig. Voor de fijnste keuzes schakel je over op maximale precisie.",
       "ready": "Alles is klaar. Sleep je eerste shoot erin."
     },
     "pl": {
@@ -132,7 +125,6 @@
       "eye": "Każde zdjęcie jest oceniane okiem fotografa. Nieostre, z zamkniętymi oczami, zbyt ciemne: odłożone na bok. A w każdej serii najlepsze ujęcie trafia na początek.",
       "keys": "Ostatnie słowo należy do ciebie. Strzałka w górę, aby zachować, strzałka w dół, aby odrzucić. Spróbuj.",
       "export": "Twój wybór trafia prosto do Lightrooma, z gwiazdkami i kolorami. A oryginały nigdy nie są zmieniane.",
-      "precision": "Wszystko dzieje się na twoim komputerze. Tryb standardowy jest szybki i już bardzo dokładny. Do najdokładniejszych wyborów przełącz się na maksymalną precyzję.",
       "ready": "Wszystko gotowe. Przeciągnij swoją pierwszą sesję."
     },
     "sv": {
@@ -140,7 +132,6 @@
       "eye": "Varje bild granskas som du själv skulle göra. Oskarp, slutna ögon, för mörk: åt sidan. Och i varje bildserie hamnar den bästa först.",
       "keys": "Du har sista ordet. Pil upp för att behålla, pil ned för att förkasta. Prova själv.",
       "export": "Ditt urval hamnar direkt i Lightroom, med stjärnor och färger. Och dina original ändras aldrig.",
-      "precision": "Allt sker på din egen dator. Standard är snabb, och redan mycket noggrann. För de finaste valen byter du till maximal precision.",
       "ready": "Allt är klart. Släpp in din första fotografering."
     }
   }
