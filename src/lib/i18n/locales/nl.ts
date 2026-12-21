@@ -243,6 +243,8 @@ export const nl: Catalogue<typeof fr> = {
   },
   loupe: {
     backToGrid: 'Terug naar raster',
+    openDefault: 'Openen in standaardapp',
+    showInFinder: 'Toon in Finder',
     position: '{index} van {total}',
     fit: 'Passend',
     actual: '100%',

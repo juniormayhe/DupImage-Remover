@@ -243,6 +243,8 @@ export const sv: Catalogue<typeof fr> = {
   },
   loupe: {
     backToGrid: 'Tillbaka till rutnätet',
+    openDefault: 'Öppna i standardappen',
+    showInFinder: 'Visa i Finder',
     position: '{index} av {total}',
     fit: 'Anpassa',
     actual: '100 %',

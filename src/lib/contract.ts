@@ -828,6 +828,10 @@ export interface CullApi {
   cancelUpload(projectId: string): Promise<void>
 
   revealInFolder(path: string): Promise<void>
+  /** opens a photo's original file in its default app */
+  openPhoto(projectId: string, photoId: string): Promise<void>
+  /** shows a photo's original file in Finder */
+  revealPhoto(projectId: string, photoId: string): Promise<void>
   openExternal(url: string): Promise<void>
 
   updateStatus(): Promise<UpdateStatus>
@@ -960,6 +964,8 @@ export const COMMANDS = {
   uploadToPelli: 'upload_to_pelli',
   cancelUpload: 'cancel_upload',
   revealInFolder: 'reveal_in_folder',
+  openPhoto: 'open_photo',
+  revealPhoto: 'reveal_photo',
   openExternal: 'open_external',
   updateStatus: 'update_status',
   checkForUpdate: 'check_for_update',

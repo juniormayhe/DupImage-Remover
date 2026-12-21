@@ -17,6 +17,10 @@ pub trait Host: Send + Sync {
     fn pick_folder(&self) -> Option<PathBuf>;
     fn reveal(&self, path: &Path) -> Result<()>;
     fn open_external(&self, url: &str) -> Result<()>;
+    /// Opens a file in its default app (Preview for a photo, unless the user chose another).
+    fn open_path(&self, _path: &Path) -> Result<()> {
+        Err(EngineError::Remote { code: "unsupported".into(), message: "opening files is not supported here".into() })
+    }
     /// Human name of this computer ("MacBook Pro de Léa").
     fn device_name(&self) -> String;
     /// `macos`, `windows`, `linux`, `web`.
@@ -272,6 +276,16 @@ pub fn dispatch(engine: &Arc<Engine>, host: &dyn Host, command: &str, args: &Val
             Ok(Value::Null)
         }
 
+        "open_photo" => {
+            let path = engine.photo_path(&arg::<String>(args, "projectId")?, &arg::<String>(args, "photoId")?)?;
+            host.open_path(&path)?;
+            Ok(Value::Null)
+        }
+        "reveal_photo" => {
+            let path = engine.photo_path(&arg::<String>(args, "projectId")?, &arg::<String>(args, "photoId")?)?;
+            host.reveal(&path)?;
+            Ok(Value::Null)
+        }
         "reveal_in_folder" => {
             host.reveal(Path::new(&arg::<String>(args, "path")?))?;
             Ok(Value::Null)

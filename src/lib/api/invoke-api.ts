@@ -76,6 +76,8 @@ export function createInvokeApi(rawInvoke: Invoke, on: Subscribe): CullApi {
     cancelUpload: (projectId) => call(COMMANDS.cancelUpload, { projectId }),
 
     revealInFolder: (path) => call(COMMANDS.revealInFolder, { path }),
+    openPhoto: (projectId, photoId) => call(COMMANDS.openPhoto, { projectId, photoId }),
+    revealPhoto: (projectId, photoId) => call(COMMANDS.revealPhoto, { projectId, photoId }),
     openExternal: (url) => call(COMMANDS.openExternal, { url }),
 
     updateStatus: () => call(COMMANDS.updateStatus),

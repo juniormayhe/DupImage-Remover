@@ -3,6 +3,7 @@ import { Award, ChevronLeft, ChevronRight, Layers, LayoutGrid, Maximize2, Minimi
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MarkFlash } from '@/components/review/MarkFlash'
 import { useLargePreview } from '@/hooks/use-large-preview'
+import { PhotoContextMenu } from './PhotoContextMenu'
 import { zoomTarget } from '@/hooks/use-workspace-keyboard'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
@@ -110,21 +111,23 @@ export function Loupe() {
     <div className="flex min-h-0 flex-1 animate-fade-in">
       <div className="flex min-w-0 flex-1 flex-col">
         <div onMouseMove={chrome.wake} className={cn('group/loupe relative min-h-0 flex-1 bg-[var(--loupe-bg)]', !chrome.shown && '[&_*]:!cursor-none')}>
-          <ZoomableImage
-            key={photo.id}
-            src={url}
-            fallbackSrc={photo.thumbUrl}
-            photoWidth={photo.width}
-            photoHeight={photo.height}
-            zoom={zoom}
-            onZoom={setZoom}
-            faces={photo.faces}
-            highlight={hoverFace}
-            // Full screen: the photo alone, the bar only passes over it.
-            padding={fullscreen ? 0 : PHOTO_PADDING}
-            band={fullscreen ? 0 : BAR_BAND}
-            label={photo.fileName}
-          />
+          <PhotoContextMenu projectId={projectId} photoId={photo.id}>
+            <ZoomableImage
+              key={photo.id}
+              src={url}
+              fallbackSrc={photo.thumbUrl}
+              photoWidth={photo.width}
+              photoHeight={photo.height}
+              zoom={zoom}
+              onZoom={setZoom}
+              faces={photo.faces}
+              highlight={hoverFace}
+              // Full screen: the photo alone, the bar only passes over it.
+              padding={fullscreen ? 0 : PHOTO_PADDING}
+              band={fullscreen ? 0 : BAR_BAND}
+              label={photo.fileName}
+            />
+          </PhotoContextMenu>
           {!url && chrome.shown && (
             <span className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-xs text-white/80 backdrop-blur-md">{t('loupe.loading')}</span>
           )}

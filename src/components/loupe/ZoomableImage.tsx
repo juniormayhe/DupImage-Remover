@@ -5,6 +5,8 @@ import { cn } from '@/lib/cn'
 import type { ZoomState } from '@/store/workspace-store'
 
 const PREVIEW_EDGE = 2048
+/** Dark gray and white squares, the usual sign of a transparent background. */
+export const TRANSPARENCY_CHECKER = 'repeating-conic-gradient(#3a3a3a 0% 25%, #f2f2f2 0% 50%) 0 0 / 16px 16px'
 const PADDING = 24
 
 export interface ViewTransform {
@@ -149,6 +151,8 @@ export function ZoomableImage({
             transform: `translate3d(${view.tx}px, ${view.ty}px, 0) scale(${view.scale})`,
             transition: dragging ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms',
             boxShadow: '0 12px 40px rgba(0,0,0,0.25)',
+            // Shows through the see-through parts of a PNG only.
+            background: TRANSPARENCY_CHECKER,
           }}
         />
       )}

@@ -68,6 +68,8 @@ const COMMANDS: &[&str] = &[
     "recompute",
     "set_marks",
     "large_preview",
+    "open_photo",
+    "reveal_photo",
     "search",
     "stats_overview",
     "export_project",
@@ -128,6 +130,10 @@ impl Host for TauriHost {
 
     fn open_external(&self, url: &str) -> EngineResult<()> {
         self.0.opener().open_url(url, None::<&str>).map_err(host_err)
+    }
+
+    fn open_path(&self, path: &Path) -> EngineResult<()> {
+        self.0.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(host_err)
     }
 
     fn device_name(&self) -> String {

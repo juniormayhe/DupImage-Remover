@@ -6,6 +6,7 @@ import { DecisionDot, DECISION_TEXT } from '@/components/ui/Decision'
 import { ReasonIcon } from '@/components/ui/ReasonIcon'
 import { pickCompareWinner } from '@/hooks/use-workspace-keyboard'
 import { useLargePreview } from '@/hooks/use-large-preview'
+import { PhotoContextMenu } from '@/components/loupe/PhotoContextMenu'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
 import { useT } from '@/lib/i18n'
@@ -29,7 +30,9 @@ const Pane = memo(function Pane({ id, index, best }: { id: string; index: number
       )}
     >
       <div className="relative min-h-0 flex-1">
-        <ZoomableImage src={url} fallbackSrc={photo.thumbUrl} photoWidth={photo.width} photoHeight={photo.height} zoom={zoom} onZoom={setZoom} padding={14} label={photo.fileName} />
+        <PhotoContextMenu projectId={projectId} photoId={id}>
+          <ZoomableImage src={url} fallbackSrc={photo.thumbUrl} photoWidth={photo.width} photoHeight={photo.height} zoom={zoom} onZoom={setZoom} padding={14} label={photo.fileName} />
+        </PhotoContextMenu>
         <span className="pointer-events-none absolute left-3 top-3 flex size-6 items-center justify-center rounded-md bg-black/55 text-xs font-semibold text-white backdrop-blur-md">{index + 1}</span>
         {best && (
           <span className="pointer-events-none absolute right-3 top-3 inline-flex h-6 items-center gap-1 rounded-full bg-[#5840f0] px-2.5 text-[11px] font-semibold text-white shadow-lg shadow-[#5840f0]/30">

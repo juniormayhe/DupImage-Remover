@@ -824,7 +824,8 @@ impl Engine {
             .find(|a| a.id == photo_id)
             .cloned()
             .ok_or_else(|| EngineError::PhotoNotFound(photo_id.to_string()))?;
-        if asset.primary.kind == FileKind::Jpeg {
+        // A PNG is shown as it is: a JPEG copy would lose its transparency.
+        if matches!(asset.primary.kind, FileKind::Jpeg | FileKind::Png) {
             return Ok(asset.primary.path.clone());
         }
         let cached = self.project_cache_dir(project_id).join(format!("{photo_id}.f.jpg"));
@@ -843,6 +844,17 @@ impl Engine {
         };
         pipeline::write_atomic(&cached, &bytes)?;
         Ok(cached)
+    }
+
+    /// The original file of a photo, on disk.
+    pub fn photo_path(&self, project_id: &str, photo_id: &str) -> Result<PathBuf> {
+        let state = self.state(project_id)?;
+        let st = state.lock();
+        st.assets
+            .iter()
+            .find(|a| a.id == photo_id)
+            .map(|a| a.primary.path.clone())
+            .ok_or_else(|| EngineError::PhotoNotFound(photo_id.to_string()))
     }
 
     pub fn large_preview(&self, project_id: &str, photo_id: &str) -> Result<String> {

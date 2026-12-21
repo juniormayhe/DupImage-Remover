@@ -1278,6 +1278,8 @@ export function createMockApi(options: MockOptions = {}): CullApi {
       }, 60),
 
     revealInFolder: (path) => respond(() => console.info(`[mock] reveal ${path}`), 20),
+    openPhoto: (projectId, photoId) => respond(() => console.info(`[mock] open ${projectId}/${photoId}`), 20),
+    revealPhoto: (projectId, photoId) => respond(() => console.info(`[mock] reveal ${projectId}/${photoId}`), 20),
     openExternal: (url) =>
       respond(() => {
         if (typeof window !== 'undefined' && !params.has('mockNoPopups')) window.open(url, '_blank', 'noopener')

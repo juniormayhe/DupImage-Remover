@@ -462,9 +462,27 @@ fn decode_image_file(path: &Path, src: &mut FileSource, head: &[u8]) -> FResult<
         limits.max_alloc = Some(1 << 30);
         reader.limits(limits);
         let img = reader.decode().map_err(image_err)?;
-        Ok(img.into_rgb8())
+        Ok(if img.color().has_alpha() { over_checker(&img.into_rgba8()) } else { img.into_rgb8() })
     })?;
     Ok((img, exif))
+}
+
+/// Dark gray and white squares under the see-through pixels (the loupe shows
+/// the same pattern), so thumbnails and previews of a transparent PNG or TIFF
+/// show its shape instead of black. About 64 squares across the long edge,
+/// so the pattern stays visible once the thumbnail is shrunk.
+pub fn over_checker(img: &image::RgbaImage) -> RgbImage {
+    const DARK: f32 = 58.0;
+    const LIGHT: f32 = 242.0;
+    let (w, h) = img.dimensions();
+    let cell = (w.max(h) / 64).max(4);
+    RgbImage::from_fn(w, h, |x, y| {
+        let p = img.get_pixel(x, y).0;
+        let a = p[3] as f32 / 255.0;
+        let bg = if ((x / cell) + (y / cell)) % 2 == 0 { DARK } else { LIGHT };
+        let mix = |c: u8| (c as f32 * a + bg * (1.0 - a)).round() as u8;
+        image::Rgb([mix(p[0]), mix(p[1]), mix(p[2])])
+    })
 }
 
 fn image_err(e: image::ImageError) -> Fault {

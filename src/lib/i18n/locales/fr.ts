@@ -241,6 +241,8 @@ export const fr = {
   },
   loupe: {
     backToGrid: 'Retour à la grille',
+    openDefault: 'Ouvrir dans l’app par défaut',
+    showInFinder: 'Afficher dans le Finder',
     position: '{index} sur {total}',
     fit: 'Ajuster',
     actual: '100 %',

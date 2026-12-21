@@ -243,6 +243,8 @@ export const es: Catalogue<typeof fr> = {
   },
   loupe: {
     backToGrid: 'Volver a la cuadrícula',
+    openDefault: 'Abrir en la app predeterminada',
+    showInFinder: 'Mostrar en Finder',
     position: '{index} de {total}',
     fit: 'Ajustar',
     actual: '100 %',

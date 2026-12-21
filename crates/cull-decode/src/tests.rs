@@ -796,3 +796,22 @@ fn camera_jpeg_mpf_preview_is_used_when_large_enough() {
     let path = dir.write("bad.jpg", &bad);
     assert_eq!(load_preview(&source(&path), 1440).unwrap().image.dimensions(), (1500, 1000));
 }
+
+#[test]
+fn transparent_png_shows_a_checker_not_black() {
+    let dir = TempDir::new("alpha-png");
+    let path = dir.0.join("logo.png");
+    // Black disc on a fully transparent 256×256 canvas.
+    let img = image::RgbaImage::from_fn(256, 256, |x, y| {
+        let (dx, dy) = (x as i32 - 128, y as i32 - 128);
+        if dx * dx + dy * dy < 40 * 40 { image::Rgba([0, 0, 0, 255]) } else { image::Rgba([0, 0, 0, 0]) }
+    });
+    img.save(&path).unwrap();
+    let mut src = FileSource::open(&path).unwrap();
+    let head = src.read_upto(0, 64).unwrap();
+    let (rgb, _) = decode_image_file(&path, &mut src, &head).unwrap();
+    // Opaque pixels keep their colour; the see-through corner is a checker.
+    assert_eq!(rgb.get_pixel(128, 128).0, [0, 0, 0]);
+    let corner: Vec<u8> = [(0, 0), (4, 0), (0, 4), (4, 4)].iter().map(|&(x, y)| rgb.get_pixel(x, y).0[0]).collect();
+    assert_eq!(corner, vec![58, 242, 242, 58]);
+}
