@@ -8,6 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../src-tauri/installer"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+[ -x "$CHROME" ] || CHROME="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
