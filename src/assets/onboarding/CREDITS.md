@@ -6,7 +6,7 @@ Photos: [Pexels](https://www.pexels.com). The welcome tour shows photos publishe
 
 The background of the macOS installer window (`src-tauri/installer/dmg-background.html`) shows six of them as prints.
 
-`family-blurry.webp` (blurred), `too-dark.webp` (under-exposed) and `pumpkin-blurry.webp` (motion blur) are deliberately degraded copies of the originals listed below, made to show what Pelli Instant sets aside. `pumpkin-a.webp` and `pumpkin-b.webp` are a real near-identical pair, the kind of burst the analysis stacks.
+`family-blurry.webp` (blurred), `too-dark.webp` (under-exposed) and `pumpkin-blurry.webp` (motion blur) are deliberately degraded copies of the originals listed below, made to show what DupImg Remover sets aside. `pumpkin-a.webp` and `pumpkin-b.webp` are a real near-identical pair, the kind of burst the analysis stacks.
 
 | File | Photographer | Original |
 | --- | --- | --- |
@@ -30,6 +30,8 @@ The number at the end of each original's name is its Pexels photo id: `https://w
 
 ## Voice-over
 
-The welcome tour's voice-over (`voice/<language>/<step>.mp3`) was generated with [ElevenLabs](https://elevenlabs.io) (model Eleven v4) on a paid plan, which allows commercial use of the output. The voices come from the ElevenLabs voice library: Hope (English), Victoria (French), Cristina (Spanish), Carla Blum (German), Tiziana (Italian), Carla (Portuguese), Ruth (Dutch), Marta (Polish) and Malin (Swedish).
+The welcome tour's voice-over (`voice/<language>/<step>.mp3`) was generated with [elevenlabs.io](https://elevenlabs.io) (model Eleven v4). The voices come from the ElevenLabs voice library: Hope (English), Victoria (French), Cristina (Spanish), Carla Blum (German), Tiziana (Italian), Carla (Portuguese), Ciska (Dutch), Asia (Polish) and Evelina (Swedish).
+
+The Pelli Instant clips were made on a paid plan. The DupImg Remover clips (every `welcome.mp3`, and all of Dutch, Polish and Swedish) were made on the free plan, which allows non-commercial use only and asks for attribution to elevenlabs.io. Generate them again on a paid plan before any commercial use.
 
 The lines are in `scripts/voice/narration.json`; `pnpm voices` (with `ELEVENLABS_API_KEY` set) generates again the lines that changed.

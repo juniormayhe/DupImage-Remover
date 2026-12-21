@@ -2,13 +2,34 @@
   "$comment": "Voice-over of the welcome tour, one line per step and language. Edit a line, then run `pnpm voices` (ELEVENLABS_API_KEY in the environment): only the lines that changed are generated again.",
   "model": "eleven_v4",
   "format": "mp3_44100_64",
-  "$pronounce": "Spellings sent to ElevenLabs instead of the written words, per language: in Spanish “ll” would be read as “y”; in French “Instant” is said the English way, with a French accent.",
+  "$pronounce": "Spellings sent to ElevenLabs instead of the written words, per language: “DupImg” is said “Dup Image”.",
   "pronounce": {
-    "es": {
-      "Pelli": "Peli"
+    "en": {
+      "DupImg": "Dup Image"
     },
     "fr": {
-      "Pelli Instant": "Pelli Innstante"
+      "DupImg": "Dup Image"
+    },
+    "es": {
+      "DupImg": "Dup Image"
+    },
+    "de": {
+      "DupImg": "Dup Image"
+    },
+    "it": {
+      "DupImg": "Dup Image"
+    },
+    "pt": {
+      "DupImg": "Dup Image"
+    },
+    "nl": {
+      "DupImg": "Dup Image"
+    },
+    "pl": {
+      "DupImg": "Dup Image"
+    },
+    "sv": {
+      "DupImg": "Dup Image"
     }
   },
   "voices": {
@@ -37,21 +58,21 @@
       "name": "Carla"
     },
     "nl": {
-      "id": "YUdpWWny7k5yb4QCeweX",
-      "name": "Ruth"
+      "id": "1kaeyJBMrPKD6MyO9LpA",
+      "name": "Ciska"
     },
     "pl": {
-      "id": "lehrjHysCyPSvjt0uSy6",
-      "name": "Marta"
+      "id": "Bz1e1clEKwgN71Vx7cxj",
+      "name": "Asia"
     },
     "sv": {
-      "id": "zyfJspwEDo0sxPeFmtsn",
-      "name": "Malin"
+      "id": "kPdGSxhZAqy4bmPAf9iJ",
+      "name": "Evelina"
     }
   },
   "lines": {
     "en": {
-      "welcome": "Meet Pelli Instant. Drop in your shoot, and in an instant, the misses step aside and your best shots rise to the top.",
+      "welcome": "Meet DupImg Remover. Drop in your shoot, and in an instant, the misses step aside and your best shots rise to the top.",
       "eye": "Every photo is looked at the way you would. Blurry, eyes closed, too dark: set aside. And in every burst, the best frame comes first.",
       "keys": "You always have the final say. Up arrow to keep, down arrow to reject. Go ahead, try it.",
       "export": "Your selection goes straight into Lightroom, stars and colours included. And your originals are never touched.",
@@ -59,7 +80,7 @@
       "ready": "You're all set. Drop in your first shoot."
     },
     "fr": {
-      "welcome": "Voici Pelli Instant. Déposez votre séance : en un instant, les photos ratées s’écartent, et les meilleures ressortent.",
+      "welcome": "Voici DupImg Remover. Déposez votre séance : en un instant, les photos ratées s’écartent, et les meilleures ressortent.",
       "eye": "Chaque photo est regardée comme vous le feriez. Floue, yeux fermés, trop sombre : elle est mise de côté. Et dans chaque rafale, la meilleure passe devant.",
       "keys": "Le dernier mot vous revient. Flèche du haut pour garder, flèche du bas pour rejeter. À vous.",
       "export": "Votre tri arrive directement dans Lightroom, avec ses étoiles et ses couleurs. Et vos originaux ne sont jamais modifiés.",
@@ -67,7 +88,7 @@
       "ready": "Tout est prêt. Déposez votre première séance."
     },
     "es": {
-      "welcome": "Te presentamos Pelli Instant. Suelta tu sesión y, en un instante, las fotos fallidas se apartan y las mejores destacan.",
+      "welcome": "Te presentamos DupImg Remover. Suelta tu sesión y, en un instante, las fotos fallidas se apartan y las mejores destacan.",
       "eye": "Cada foto se revisa como lo harías tú. Desenfocada, con los ojos cerrados, demasiado oscura: se aparta. Y en cada ráfaga, la mejor pasa delante.",
       "keys": "La última palabra es tuya. Flecha arriba para conservar, flecha abajo para descartar. Pruébalo.",
       "export": "Tu selección llega directamente a Lightroom, con sus estrellas y sus colores. Y tus originales nunca se modifican.",
@@ -75,7 +96,7 @@
       "ready": "Todo listo. Suelta tu primera sesión."
     },
     "de": {
-      "welcome": "Das ist Pelli Instant. Ziehen Sie Ihr Shooting hinein, und im Nu treten misslungene Fotos zurück und die besten rücken nach vorne.",
+      "welcome": "Das ist DupImg Remover. Ziehen Sie Ihr Shooting hinein, und im Nu treten misslungene Fotos zurück und die besten rücken nach vorne.",
       "eye": "Jedes Foto wird angesehen, wie Sie es tun würden. Unscharf, Augen zu, zu dunkel: aussortiert. Und in jeder Serie steht das beste Bild vorne.",
       "keys": "Das letzte Wort haben Sie. Pfeil nach oben zum Behalten, Pfeil nach unten zum Aussortieren. Probieren Sie es aus.",
       "export": "Ihre Auswahl landet direkt in Lightroom, mit Sternen und Farben. Und Ihre Originale bleiben unangetastet.",
@@ -83,7 +104,7 @@
       "ready": "Alles bereit. Ziehen Sie Ihr erstes Shooting hinein."
     },
     "it": {
-      "welcome": "Ecco Pelli Instant. Trascina il tuo servizio e, in un istante, le foto venute male si fanno da parte e le migliori vengono fuori.",
+      "welcome": "Ecco DupImg Remover. Trascina il tuo servizio e, in un istante, le foto venute male si fanno da parte e le migliori vengono fuori.",
       "eye": "Ogni foto viene guardata come faresti tu. Sfocata, occhi chiusi, troppo scura: messa da parte. E in ogni raffica, la migliore passa davanti.",
       "keys": "L’ultima parola è tua. Freccia su per tenere, freccia giù per scartare. Prova tu.",
       "export": "La tua selezione arriva direttamente in Lightroom, con stelle e colori. E i tuoi originali non vengono mai modificati.",
@@ -91,7 +112,7 @@
       "ready": "È tutto pronto. Trascina il tuo primo servizio."
     },
     "pt": {
-      "welcome": "Conheça o Pelli Instant. Solte o seu ensaio e, num instante, as fotos ruins ficam de lado e as melhores se destacam.",
+      "welcome": "Conheça o DupImg Remover. Solte o seu ensaio e, num instante, as fotos ruins ficam de lado e as melhores se destacam.",
       "eye": "Cada foto é analisada como você faria. Desfocada, olhos fechados, escura demais: fica de lado. E em cada rajada, a melhor vem na frente.",
       "keys": "A última palavra é sua. Seta para cima para manter, seta para baixo para rejeitar. Experimente.",
       "export": "Sua seleção vai direto para o Lightroom, com estrelas e cores. E os seus originais nunca são alterados.",
@@ -99,7 +120,7 @@
       "ready": "Tudo pronto. Solte o seu primeiro ensaio."
     },
     "nl": {
-      "welcome": "Maak kennis met Pelli Instant. Sleep je shoot erin, en in een oogwenk gaan de mislukte foto’s opzij en springen de beste eruit.",
+      "welcome": "Maak kennis met DupImg Remover. Sleep je shoot erin, en in een oogwenk gaan de mislukte foto’s opzij en springen de beste eruit.",
       "eye": "Elke foto wordt bekeken zoals jij dat zou doen. Onscherp, ogen dicht, te donker: aan de kant. En in elke serie komt de beste vooraan.",
       "keys": "Jij hebt het laatste woord. Pijltje omhoog om te bewaren, pijltje omlaag om af te wijzen. Probeer het maar.",
       "export": "Je selectie komt rechtstreeks in Lightroom, met sterren en kleuren. En je originelen blijven altijd onaangeroerd.",
@@ -107,7 +128,7 @@
       "ready": "Alles is klaar. Sleep je eerste shoot erin."
     },
     "pl": {
-      "welcome": "Poznaj Pelli Instant. Przeciągnij swoją sesję, a w jednej chwili nieudane zdjęcia odejdą na bok, a najlepsze wyjdą na pierwszy plan.",
+      "welcome": "Poznaj DupImg Remover. Przeciągnij swoją sesję, a w jednej chwili nieudane zdjęcia odejdą na bok, a najlepsze wyjdą na pierwszy plan.",
       "eye": "Każde zdjęcie jest oceniane okiem fotografa. Nieostre, z zamkniętymi oczami, zbyt ciemne: odłożone na bok. A w każdej serii najlepsze ujęcie trafia na początek.",
       "keys": "Ostatnie słowo należy do ciebie. Strzałka w górę, aby zachować, strzałka w dół, aby odrzucić. Spróbuj.",
       "export": "Twój wybór trafia prosto do Lightrooma, z gwiazdkami i kolorami. A oryginały nigdy nie są zmieniane.",
@@ -115,7 +136,7 @@
       "ready": "Wszystko gotowe. Przeciągnij swoją pierwszą sesję."
     },
     "sv": {
-      "welcome": "Det här är Pelli Instant. Släpp in din fotografering, och på ett ögonblick hamnar de misslyckade bilderna åt sidan och de bästa lyfts fram.",
+      "welcome": "Det här är DupImg Remover. Släpp in din fotografering, och på ett ögonblick hamnar de misslyckade bilderna åt sidan och de bästa lyfts fram.",
       "eye": "Varje bild granskas som du själv skulle göra. Oskarp, slutna ögon, för mörk: åt sidan. Och i varje bildserie hamnar den bästa först.",
       "keys": "Du har sista ordet. Pil upp för att behålla, pil ned för att förkasta. Prova själv.",
       "export": "Ditt urval hamnar direkt i Lightroom, med stjärnor och färger. Och dina original ändras aldrig.",
